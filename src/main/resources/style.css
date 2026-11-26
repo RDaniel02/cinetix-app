@@ -1,0 +1,15 @@
+.root { -fx-font-size: 14px; -fx-background-color: #f4f5f9; }
+.header { -fx-background-color: #1f2a44; }
+.judul-aplikasi { -fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold; }
+.judul-halaman { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1f2a44; }
+.button { -fx-background-radius: 8; -fx-padding: 8 18 8 18; -fx-cursor: hand; }
+.tombol-utama { -fx-background-color: #2f6fed; -fx-text-fill: white; -fx-font-weight: bold; }
+.tombol-bahaya { -fx-background-color: #d64545; -fx-text-fill: white; }
+.kursi-tersedia { -fx-background-color: #3cb371; -fx-text-fill: white; }
+.kursi-terpesan { -fx-background-color: #d64545; -fx-text-fill: white; -fx-opacity: 0.85; }
+.kursi-dipilih { -fx-background-color: #f2c200; -fx-text-fill: black; -fx-font-weight: bold; }
+.legenda { -fx-padding: 4 10 4 10; -fx-background-radius: 6; -fx-text-fill: white; }
+.legenda.kursi-dipilih { -fx-text-fill: black; }
+.layar { -fx-background-color: #8d99b3; -fx-text-fill: white; -fx-padding: 6; -fx-font-weight: bold; }
+.timer { -fx-text-fill: #d64545; -fx-font-weight: bold; }
+.total { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #1f2a44; }

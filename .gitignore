@@ -1,0 +1,16 @@
+# Hasil build Maven
+target/
+
+# Data yang dibuat saat aplikasi dijalankan (berbeda di tiap komputer)
+data/pemesanan.txt
+struk/
+
+# File IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/
+.DS_Store
