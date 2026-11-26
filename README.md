@@ -1,5 +1,28 @@
 # CineTix - Sistem Pemesanan Tiket Bioskop (Java + JavaFX)
 
+## Panduan Cepat untuk Anggota Kelompok (pemula)
+
+Lakukan berurutan. Langkah 1 dan 2 cukup sekali per komputer.
+
+**1. Pasang JDK 17 atau lebih baru**
+- Unduh dari https://adoptium.net (pilih versi 17 atau 21), lalu pasang.
+- Cek di terminal: `java -version` harus menampilkan angka 17 atau lebih.
+
+**2. Pasang Maven**
+- Unduh "Binary zip archive" dari https://maven.apache.org/download.cgi, ekstrak, lalu tambahkan folder `bin`-nya ke PATH
+  (panduan resmi: https://maven.apache.org/install.html).
+- Tutup dan buka lagi terminal, lalu cek: `mvn -version` harus menampilkan versi Maven dan Java 17+.
+
+**3. Ambil proyek**
+- Clone repository lewat GitHub Desktop (File > Clone repository), atau ekstrak zip.
+
+**4. Jalankan**
+- Buka terminal **di folder yang berisi file `pom.xml`**
+  (di VS Code: menu Terminal > New Terminal setelah File > Open Folder).
+- Ketik: `mvn javafx:run`
+- Pertama kali butuh internet dan beberapa menit karena mengunduh JavaFX. Setelah itu jauh lebih cepat.
+- Jendela aplikasi CineTix akan terbuka. Untuk menutup, tutup jendelanya.
+
 ## Kebutuhan
 - JDK 17 atau lebih baru
 - Maven (cara termudah), atau IDE + JavaFX SDK 21
@@ -76,3 +99,15 @@ Ubah jamnya lewat konstanta `JAM_REGULAR`, `JAM_IMAX`, dan `JAM_PREMIERE` di `se
 Catatan penyederhanaan: tiap film dianggap punya ruang studionya sendiri, jadi aplikasi tidak memeriksa bentrok antar film dalam satu ruangan.
 
 Jika sebelumnya sudah ada data pemesanan dari versi lama, hapus `data/pemesanan.txt` agar kursi tidak tercampur.
+
+## Masalah umum
+| Pesan / gejala | Penyebab dan solusi |
+|---|---|
+| `mvn is not recognized` / `command not found: mvn` | Maven belum terpasang atau belum ada di PATH. Ulangi langkah 2, lalu buka terminal baru. |
+| `java is not recognized` | JDK belum terpasang atau belum ada di PATH. Ulangi langkah 1. |
+| `JAVA_HOME is not defined correctly` | Atur variabel lingkungan `JAVA_HOME` ke folder JDK (contoh: `C:\Program Files\Eclipse Adoptium\jdk-17...`). |
+| `invalid target release: 17` atau `release version 17 not supported` | Versi JDK terlalu lama. Pasang JDK 17 atau lebih baru. |
+| `No POM in this directory` | Terminal dibuka di folder yang salah. Pindah ke folder yang berisi `pom.xml`. |
+| `JavaFX runtime components are missing` | Program dijalankan langsung dari tombol Run IDE tanpa pengaturan JavaFX. Jalankan lewat `mvn javafx:run`. |
+| Gagal mengunduh dependency | Cek koneksi internet, lalu ulangi perintahnya. |
+| Data pemesanan ingin dikosongkan | Tutup aplikasi, hapus file `data/pemesanan.txt`, lalu jalankan lagi. |
