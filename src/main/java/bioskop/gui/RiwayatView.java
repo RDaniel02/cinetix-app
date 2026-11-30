@@ -1,61 +1,34 @@
 package bioskop.gui;
-
 import bioskop.model.Pemesanan;
 import bioskop.service.PemesananService;
 import bioskop.util.Format;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
-
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import java.util.Locale;
 import java.util.function.Function;
 
-/** Halaman riwayat pemesanan (dibaca dari file saat aplikasi dibuka). */
 public class RiwayatView extends VBox {
     public RiwayatView(MainApp app, PemesananService service) {
-        setSpacing(12);
-        setPadding(new Insets(20));
-
-        Label judul = new Label("Tiket Saya");
-        judul.getStyleClass().add("judul-halaman");
-
-        TableView<Pemesanan> tabel = new TableView<>();
-        tabel.getColumns().add(kolom("Kode", 80, Pemesanan::getKode));
-        tabel.getColumns().add(kolom("Film", 190, Pemesanan::getJudulFilm));
-        tabel.getColumns().add(kolom("Jam", 60, Pemesanan::getJam));
-        tabel.getColumns().add(kolom("Kursi", 110, p -> String.join(", ", p.getKursi())));
-        tabel.getColumns().add(kolom("Tambahan", 190, Pemesanan::getJenisTiket));
-        tabel.getColumns().add(kolom("Total", 100, p -> Format.rupiah(p.getTotal())));
-        tabel.getColumns().add(kolom("Waktu", 150, Pemesanan::getWaktu));
-        tabel.setItems(FXCollections.observableArrayList(service.getRiwayat()));
-        VBox.setVgrow(tabel, Priority.ALWAYS);
-
-        Button btnLihat = new Button("Lihat Struk");
-        btnLihat.getStyleClass().add("tombol-utama");
-        btnLihat.setOnAction(e -> {
-            Pemesanan p = tabel.getSelectionModel().getSelectedItem();
-            if (p == null) {
-                Dialogs.peringatan("Belum Memilih", "Pilih satu pemesanan di tabel.");
-                return;
-            }
-            app.tampilStruk(p, app::tampilRiwayat);
-        });
-        Button btnKembali = new Button("Kembali");
-        btnKembali.setOnAction(e -> app.tampilFilm());
-
-        getChildren().addAll(judul, tabel, new HBox(10, btnLihat, btnKembali));
+        setSpacing(14); setPadding(new Insets(24));
+        Label title = new Label("Riwayat transaksi"); title.getStyleClass().add("judul-halaman");
+        Label desc = new Label("Seluruh transaksi lokal, termasuk arsip lama tanpa tanggal tayang.");
+        TextField search = new TextField(); search.setPromptText("Cari kode booking atau judul film...");
+        TableView<Pemesanan> table = new TableView<>();
+        table.getColumns().add(kolom("Kode",85,Pemesanan::getKode));
+        table.getColumns().add(kolom("Film",185,Pemesanan::getJudulFilm));
+        table.getColumns().add(kolom("Tanggal",165,Pemesanan::getTanggalLabel));
+        table.getColumns().add(kolom("Jam",65,Pemesanan::getJam));
+        table.getColumns().add(kolom("Studio",130,Pemesanan::getNamaStudio));
+        table.getColumns().add(kolom("Kursi",100,p->String.join(", ",p.getKursi())));
+        table.getColumns().add(kolom("Total",110,p->Format.rupiah(p.getTotal())));
+        table.setPlaceholder(new Label("Tidak ada transaksi."));
+        Runnable refresh=()->{String q=search.getText().strip().toLowerCase(Locale.ROOT); table.setItems(FXCollections.observableArrayList(service.getRiwayat().stream().filter(p->p.getKode().toLowerCase(Locale.ROOT).contains(q)||p.getJudulFilm().toLowerCase(Locale.ROOT).contains(q)).toList()));};
+        search.textProperty().addListener((o,a,b)->refresh.run()); refresh.run(); VBox.setVgrow(table,Priority.ALWAYS);
+        Button view=new Button("Lihat e-ticket"); view.getStyleClass().add("tombol-utama"); view.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull()); view.setOnAction(e->app.tampilStruk(table.getSelectionModel().getSelectedItem(),app::tampilRiwayat));
+        Button back=new Button("Kembali"); back.setOnAction(e->app.tampilFilm()); getChildren().addAll(title,desc,search,table,new HBox(10,view,back));
     }
-
-    private TableColumn<Pemesanan, String> kolom(String judul, double lebar, Function<Pemesanan, String> isi) {
-        TableColumn<Pemesanan, String> k = new TableColumn<>(judul);
-        k.setCellValueFactory(d -> new SimpleStringProperty(isi.apply(d.getValue())));
-        k.setPrefWidth(lebar);
-        return k;
-    }
+    private TableColumn<Pemesanan,String> kolom(String title,double width,Function<Pemesanan,String> get) {TableColumn<Pemesanan,String> c=new TableColumn<>(title);c.setCellValueFactory(x->new SimpleStringProperty(get.apply(x.getValue())));c.setPrefWidth(width);return c;}
 }

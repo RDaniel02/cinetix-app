@@ -20,20 +20,23 @@ public class PembayaranThread extends Thread {
         this.pekerjaan = pekerjaan;
         this.saatSukses = saatSukses;
         this.saatGagal = saatGagal;
-        setDaemon(true); // berhenti otomatis saat aplikasi ditutup
+        setDaemon(false); // transaksi aktif tidak dipotong saat jendela ditutup
     }
 
     @Override
     public void run() {
+        Pemesanan hasil;
         try {
             Thread.sleep(2000); // simulasi menghubungi server pembayaran
-            Pemesanan hasil = pekerjaan.call();
-            saatSukses.accept(hasil);
+            hasil = pekerjaan.call();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             saatGagal.accept(e);
+            return;
         } catch (Exception e) {
             saatGagal.accept(e);
+            return;
         }
+        saatSukses.accept(hasil);
     }
 }

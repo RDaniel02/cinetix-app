@@ -66,14 +66,8 @@ Assertion sudah aktif (opsi `-ea` di pom.xml).
 ## Alur dibaca untuk belajar
 `model` -> `tiket` -> `pembayaran` -> `exception` -> `util` -> `io` -> `service` -> `thread` -> `gui`
 
-## Menambah / mengubah daftar film (tanpa mengubah kode)
-Aplikasi ini dari sudut pandang pelanggan, jadi tidak ada tombol tambah/hapus film.
-Daftar film dibaca dari file `data/film.txt` yang dibuat otomatis saat program pertama kali dijalankan.
-1. Jalankan aplikasi sekali, lalu tutup.
-2. Buka `data/film.txt` dengan teks editor. Satu baris = satu film, format:
-   `judul|genre|durasi(menit)|rating`
-   Contoh: `Bintang Jatuh|Drama|110|13+`
-3. Simpan, lalu jalankan aplikasi lagi. Setiap film otomatis mendapat jadwal di ketiga studio (lihat bagian Jadwal di bawah).
+## Mengubah daftar film (tanpa GUI admin)
+Cadangkan data dan tutup aplikasi terlebih dahulu. Pada V2, format `film.txt` ialah `V2|UUID|judul|genre|durasi|rating`. Pertahankan UUID saat mengubah judul atau metadata. Untuk menambah film baru, buat UUID unik (PowerShell: `[guid]::NewGuid().ToString()`) dan satu baris V2. Judul dan UUID harus unik. Poster fallback lokal tersedia untuk film selain empat film asli. Jangan mengubah harga/jam ketika ada riwayat lama tanpa strategi kompatibilitas.
 
 ## Harga dan kapasitas
 Harga tiket ditentukan oleh studio (satu tempat saja, jadi tampilan jadwal dan total pembayaran selalu sama):
@@ -98,7 +92,7 @@ Ubah jamnya lewat konstanta `JAM_REGULAR`, `JAM_IMAX`, dan `JAM_PREMIERE` di `se
 (tambah atau kurangi isi array untuk mengubah frekuensi tayang).
 Catatan penyederhanaan: tiap film dianggap punya ruang studionya sendiri, jadi aplikasi tidak memeriksa bentrok antar film dalam satu ruangan.
 
-Jika sebelumnya sudah ada data pemesanan dari versi lama, hapus `data/pemesanan.txt` agar kursi tidak tercampur.
+Sprint 3 memakai jadwal hari lokal mesin hingga enam hari berikutnya. Jam yang sudah lewat ditolak di service. Sebelum menjalankan versi baru dengan data lama, cadangkan seluruh `data/`. Migrasi V1 otomatis, membuat `film.txt.v1.bak` dan `pemesanan.txt.v1.bak` bila diperlukan, kemudian mengganti masing-masing file secara atomik. Booking lama tanpa tanggal menjadi arsip dan tidak menahan kursi tanggal baru; kode booking dipertahankan. Jangan menghapus backup. Format lama tidak dapat dipakai oleh Sprint 2 setelah migrasi; gunakan salinan backup terpisah jika perlu rollback. Jika format rusak, konflik booking ditemukan, atau aplikasi kedua membuka direktori sama, startup ditolak.
 
 ## Masalah umum
 | Pesan / gejala | Penyebab dan solusi |
@@ -110,4 +104,14 @@ Jika sebelumnya sudah ada data pemesanan dari versi lama, hapus `data/pemesanan.
 | `No POM in this directory` | Terminal dibuka di folder yang salah. Pindah ke folder yang berisi `pom.xml`. |
 | `JavaFX runtime components are missing` | Program dijalankan langsung dari tombol Run IDE tanpa pengaturan JavaFX. Jalankan lewat `mvn javafx:run`. |
 | Gagal mengunduh dependency | Cek koneksi internet, lalu ulangi perintahnya. |
-| Data pemesanan ingin dikosongkan | Tutup aplikasi, hapus file `data/pemesanan.txt`, lalu jalankan lagi. |
+| Ingin data demo baru | Gunakan salinan proyek/direktori terpisah dengan data film bawaan; jangan menghapus data transaksi asli. |
+
+## Sprint 3 — core dan feature regression
+Jalankan `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-core-tests.ps1` (Windows) atau `bash tests/run-core-tests.sh` (Linux). Tidak memerlukan Maven/JavaFX; memakai direktori sementara. Suite meliputi 45 skenario: 32 regresi (R01 diperbarui dari 44 menjadi 308 slot teoritis), 13 fitur. Linux JDK 21: 45 PASS dengan dan tanpa assertion. Sprint 2 telah lulus 32/32, compile 39 file dan startup di Windows JDK 25.0.2/Maven 3.10.2. Sprint 3 belum dikompilasi penuh atau dijalankan di GUI Windows. Jalankan ulang tiga perintah pada bagian awal; panduan QA di docs paket.
+
+Pembayaran hanya simulasi. Gunakan nama, nomor HP dan kode kartu fiktif (0000000000000001). Jangan edit data ketika aplikasi berjalan. `data/.cinetix.lock` boleh tetap ada setelah keluar; lock OS otomatis dilepas, keberadaan file bukan tanda instance aktif. Jika hasil commit ambigu, jangan langsung mengulang pembayaran; tutup aplikasi dan periksa riwayat serta backup. Tidak ada jaminan terhadap listrik mati atau filesystem yang tidak mendukung atomic move.
+
+## Sprint 4 release candidate — Windows distribution
+
+Source validation: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-core-tests.ps1`, then `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-distribution-paths.ps1`, `mvn clean compile`, `mvn javafx:run`.
+After closing the GUI, execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-windows.ps1`. It creates a new release folder under `dist/`, portable JAR/BAT and optionally jpackage app-image. Portable requires Java 17+ x64. App-image contains its own runtime if successfully built. Run and validate the complete folder before submission. This script has not been executed on Windows RC yet. Data is relative to packaged JAR/application root or dev working directory; backup old data before copying. Feature freeze, no changes to business rules.

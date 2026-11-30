@@ -2,8 +2,10 @@ package bioskop.gui;
 
 import bioskop.exception.KursiSudahDipesanException;
 import bioskop.model.Jadwal;
+import bioskop.model.Reservasi;
 import bioskop.model.Kursi;
 import bioskop.model.Studio;
+import bioskop.util.Format;
 import bioskop.service.PemesananService;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -33,11 +35,13 @@ public class KursiView extends VBox {
         this.app = app;
         this.service = service;
         this.jadwal = jadwal;
-        setSpacing(8);
+        setSpacing(13);
         setPadding(new Insets(20));
         setAlignment(Pos.TOP_CENTER);
 
-        Label judul = new Label("Pilih Kursi: " + jadwal.getFilm().getJudul() + " (" + jadwal.getJam() + ") - " + jadwal.getStudio().getNama());
+        Label judul = new Label("Pilih kursi");
+        Label detail = new Label(jadwal.getFilm().getJudul()+"  •  "+jadwal.getTanggal()+"  •  "+jadwal.getJam()+"  •  "+jadwal.getStudio().getNama());
+        detail.setWrapText(true);
         judul.getStyleClass().add("judul-halaman");
 
         Label layar = new Label("LAYAR");
@@ -62,7 +66,7 @@ public class KursiView extends VBox {
         HBox tombol = new HBox(10, btnLanjut, btnKembali);
         tombol.setAlignment(Pos.CENTER);
 
-        getChildren().addAll(judul, layar, grid, legenda, lInfo, tombol);
+        getChildren().addAll(judul, detail, layar, grid, legenda, lInfo, tombol);
     }
 
     private Label legendaItem(String styleClass, String teks) {
@@ -86,8 +90,8 @@ public class KursiView extends VBox {
                 }
 
                 Button btn = new Button(kode);
-                btn.setMinSize(46, 34);
-                btn.setPrefSize(46, 34);
+                btn.setMinSize(40, 34);
+                btn.setPrefSize(40, 34);
                 btn.setStyle("-fx-padding: 0;"); // tanpa padding agar label (mis. B1, E8) tidak terpotong jadi "..."
                 switch (kursi.getStatus()) {
                     case TERPESAN:
@@ -101,7 +105,7 @@ public class KursiView extends VBox {
                         btn.getStyleClass().add("kursi-tersedia");
                 }
                 btn.setOnAction(e -> klikKursi(kode));
-                grid.add(btn, c, r);
+                grid.add(btn, c+(c >= studio.getKolom()/2 ? 1 : 0), r);
             }
         }
     }
@@ -115,7 +119,7 @@ public class KursiView extends VBox {
             dipilih.add(kode);
         }
         lInfo.setText(dipilih.isEmpty() ? "Belum ada kursi dipilih"
-                : "Kursi dipilih: " + String.join(", ", dipilih));
+                : "Kursi dipilih ("+dipilih.size()+"/6): " + String.join(", ", dipilih)+"  •  Subtotal "+Format.rupiah(dipilih.size()*jadwal.getHargaTiket()));
         gambarDenah();
     }
 
@@ -125,12 +129,17 @@ public class KursiView extends VBox {
             return;
         }
         List<String> daftar = new ArrayList<>(dipilih);
+        Reservasi reservasi = null;
         try {
-            service.tahanKursi(jadwal, daftar);
-            app.tampilPembayaran(jadwal, daftar);
+            reservasi = service.tahanKursi(jadwal, daftar);
+            app.tampilPembayaran(reservasi);
         } catch (KursiSudahDipesanException ex) {
             Dialogs.error("Kursi Tidak Tersedia", ex.getMessage());
             dipilih.remove(ex.getKodeKursi());
+            gambarDenah();
+        } catch (RuntimeException ex) {
+            if (reservasi != null) service.lepasTahan(reservasi);
+            Dialogs.error("Reservasi Gagal", ex.getMessage());
             gambarDenah();
         }
     }

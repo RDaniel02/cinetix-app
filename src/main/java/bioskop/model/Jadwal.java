@@ -17,11 +17,23 @@ public class Jadwal {
     private final Film film;
     private final Studio studio;
     private final String jam;
+    private final java.time.LocalDate tanggal;
+    private final Object pemilik;
 
     private final Set<String> kursiTerpesan = new HashSet<>();
     private final Set<String> kursiDitahan = new HashSet<>();
 
     public Jadwal(Film film, Studio studio, String jam) {
+        this(film, studio, jam, new Object());
+    }
+
+    public Jadwal(Film film, Studio studio, String jam, Object pemilik) {
+        this(film, studio, jam, java.time.LocalDate.now(), pemilik);
+    }
+
+    public Jadwal(Film film, Studio studio, String jam, java.time.LocalDate tanggal, Object pemilik) {
+        this.tanggal = java.util.Objects.requireNonNull(tanggal);
+        this.pemilik = java.util.Objects.requireNonNull(pemilik);
         this.film = film;
         this.studio = studio;
         this.jam = jam;
@@ -29,6 +41,9 @@ public class Jadwal {
 
     public Film getFilm() { return film; }
     public Studio getStudio() { return studio; }
+    public java.time.LocalDate getTanggal() { return tanggal; }
+    public String getId() { return film.getId() + "|" + tanggal + "|" + studio.getTipe() + "|" + jam; }
+    public java.time.LocalDateTime getMulai() { return tanggal.atTime(java.time.LocalTime.parse(jam)); }
     public String getJam() { return jam; }
     public double getHargaTiket() { return studio.getHargaTiket(); }
 
@@ -41,15 +56,33 @@ public class Jadwal {
     }
 
     public synchronized boolean isTersedia(String kode) {
-        return !isTerpesan(kode) && !isDitahan(kode);
+        return kodeValid(kode) && !isTerpesan(kode) && !isDitahan(kode);
     }
 
     public synchronized int getJumlahTerpesan() {
         return kursiTerpesan.size();
     }
 
+    public boolean kodeValid(String kode) {
+        if (kode == null || !kode.matches("[A-Z][1-9][0-9]?")) return false;
+        return kode.charAt(0) - 'A' < studio.getBaris()
+                && Integer.parseInt(kode.substring(1)) <= studio.getKolom();
+    }
+
+    private void cekPemilik(Object kunci) {
+        if (kunci != pemilik) throw new IllegalArgumentException("Akses kursi tidak sah.");
+    }
+
+    private void cekKode(List<String> kode) {
+        if (kode == null || kode.isEmpty() || kode.size() > 6
+                || new HashSet<>(kode).size() != kode.size() || !kode.stream().allMatch(this::kodeValid))
+            throw new IllegalArgumentException("Daftar kursi tidak valid.");
+    }
+
     /** Menahan kursi sementara (selama pembeli mengisi pembayaran). Semua atau tidak sama sekali. */
-    public synchronized void tahanKursi(List<String> daftarKode) throws KursiSudahDipesanException {
+    public synchronized void tahanKursi(Object kunci, List<String> daftarKode) throws KursiSudahDipesanException {
+        cekPemilik(kunci);
+        cekKode(daftarKode);
         for (String kode : daftarKode) {
             if (!isTersedia(kode)) {
                 throw new KursiSudahDipesanException(kode);
@@ -58,18 +91,27 @@ public class Jadwal {
         kursiDitahan.addAll(daftarKode);
     }
 
-    public synchronized void lepasTahan(List<String> daftarKode) {
+    public synchronized void lepasTahan(Object kunci, List<String> daftarKode) {
+        cekPemilik(kunci);
+        cekKode(daftarKode);
         kursiDitahan.removeAll(daftarKode);
     }
 
     /** Mengubah kursi tertahan menjadi terpesan permanen (setelah pembayaran berhasil). */
-    public synchronized void konfirmasiPesan(List<String> daftarKode) {
+    public synchronized void konfirmasiPesan(Object kunci, List<String> daftarKode) {
+        cekPemilik(kunci);
+        cekKode(daftarKode);
+        if (!kursiDitahan.containsAll(daftarKode) || daftarKode.stream().anyMatch(kursiTerpesan::contains))
+            throw new IllegalStateException("Status kursi tidak konsisten.");
         kursiDitahan.removeAll(daftarKode);
         kursiTerpesan.addAll(daftarKode);
     }
 
     /** Dipakai saat memuat data pemesanan dari file. */
-    public synchronized void tandaiTerpesan(List<String> daftarKode) {
+    public synchronized void tandaiTerpesan(Object kunci, List<String> daftarKode) {
+        cekPemilik(kunci);
+        cekKode(daftarKode);
+        if (daftarKode.stream().anyMatch(kursiTerpesan::contains)) throw new IllegalArgumentException("Kursi ganda dalam data.");
         kursiTerpesan.addAll(daftarKode);
     }
 

@@ -14,3 +14,16 @@ struk/
 .settings/
 nbproject/
 .DS_Store
+
+# Lock runtime dan file sementara
+data/.cinetix.lock
+data/.cinetix-*.tmp
+
+# Local build and application data
+target/
+dist/
+struk/
+data/pemesanan.txt
+data/*.v1.bak
+data/*.lock
+*.class

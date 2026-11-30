@@ -5,7 +5,6 @@ import bioskop.util.Format;
 import bioskop.util.Konstanta;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +28,7 @@ public final class StrukPrinter {
         sb.append(String.format("%-12s: %s (%s)%n", "Pelanggan", p.getNamaPelanggan(), p.getNoHp()));
         sb.append("-".repeat(40)).append('\n');
         sb.append(String.format("%-12s: %s%n", "Film", p.getJudulFilm()));
+        sb.append(String.format("%-12s: %s%n", "Tanggal", p.getTanggalLabel()));
         sb.append(String.format("%-12s: %s%n", "Jam Tayang", p.getJam()));
         sb.append(String.format("%-12s: %s%n", "Studio", p.getNamaStudio()));
         sb.append(String.format("%-12s: %s%n", "Kursi", String.join(", ", p.getKursi())));
@@ -37,6 +37,11 @@ public final class StrukPrinter {
         sb.append("-".repeat(40)).append('\n');
         sb.append(String.format("%-12s: %s%n", "Metode Bayar", p.getMetode()));
         sb.append(String.format("%-12s: %s%n", "TOTAL", Format.rupiah(p.getTotal())));
+        if (p.getDiterima()!=null) {
+            sb.append(String.format("%-12s: %s%n", "Diterima", Format.rupiah(p.getDiterima())));
+            sb.append(String.format("%-12s: %s%n", "Kembalian", Format.rupiah(p.getKembalian())));
+        }
+        sb.append("Pembayaran simulasi\n");
         sb.append(GARIS).append('\n');
         sb.append("   Terima kasih, selamat menonton!\n");
         return sb.toString();
@@ -50,11 +55,14 @@ public final class StrukPrinter {
 
     /** Menyimpan struk ke folder struk/ dan mengembalikan lokasi file. */
     public static Path simpan(Pemesanan p) throws IOException {
-        Files.createDirectories(FOLDER);
-        Path file = FOLDER.resolve("struk_" + p.getKode() + ".txt");
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(file, StandardCharsets.UTF_8))) {
-            out.print(buatTeks(p));
-        }
+        return simpan(p, FOLDER);
+    }
+
+    public static Path simpan(Pemesanan p, Path folder) throws IOException {
+        if (!p.getKode().matches("BK[0-9]{4,}")) throw new IOException("Kode booking tidak valid.");
+        Files.createDirectories(folder);
+        Path file = folder.resolve("struk_" + p.getKode() + ".txt");
+        Files.writeString(file, buatTeks(p), StandardCharsets.UTF_8);
         return file;
     }
 }

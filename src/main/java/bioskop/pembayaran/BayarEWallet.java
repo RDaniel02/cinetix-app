@@ -7,6 +7,7 @@ public class BayarEWallet implements Pembayaran {
     private double saldo;
 
     public BayarEWallet(double saldo) {
+        bioskop.util.Validator.cekNominal(saldo);
         this.saldo = saldo;
     }
 
@@ -16,14 +17,19 @@ public class BayarEWallet implements Pembayaran {
     }
 
     @Override
-    public void bayar(double jumlah) throws SaldoTidakCukupException {
-        if (saldo < jumlah) {
-            throw new SaldoTidakCukupException(jumlah, saldo);
-        }
+    public synchronized void bayar(double jumlah) throws SaldoTidakCukupException {
+        cekSaldo(jumlah);
         saldo -= jumlah;
     }
 
-    public double getSaldo() {
+    public synchronized void cekSaldo(double jumlah) throws SaldoTidakCukupException {
+        bioskop.util.Validator.cekNominal(jumlah);
+        if (saldo < jumlah) {
+            throw new SaldoTidakCukupException(jumlah, saldo);
+        }
+    }
+
+    public synchronized double getSaldo() {
         return saldo;
     }
 }

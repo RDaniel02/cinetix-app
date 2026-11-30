@@ -1,43 +1,35 @@
 package bioskop.thread;
 
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
-/**
- * [MATERI: MULTITHREADING] Timer hitung mundur (Runnable). Jika waktu habis dan pembayaran
- * belum selesai, kursi yang ditahan dilepas kembali lewat callback saatHabis.
- */
+/** Timer mengambil sisa waktu dari deadline service; retry tidak memperpanjang hold. */
 public class KursiTimer implements Runnable {
-    private final int detikAwal;
+    private final IntSupplier sisaWaktu;
     private final Consumer<Integer> saatTick;
     private final Runnable saatHabis;
-    private volatile boolean aktif = true; // volatile: terlihat oleh semua thread
+    private volatile boolean aktif = true;
+    private volatile Thread thread;
 
-    public KursiTimer(int detikAwal, Consumer<Integer> saatTick, Runnable saatHabis) {
-        this.detikAwal = detikAwal;
-        this.saatTick = saatTick;
-        this.saatHabis = saatHabis;
+    public KursiTimer(IntSupplier sisaWaktu, Consumer<Integer> saatTick, Runnable saatHabis) {
+        this.sisaWaktu = sisaWaktu; this.saatTick = saatTick; this.saatHabis = saatHabis;
     }
-
-    @Override
-    public void run() {
-        int sisa = detikAwal;
-        while (aktif && sisa > 0) {
-            saatTick.accept(sisa);
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
+    @Override public void run() {
+        thread = Thread.currentThread();
+        try {
+            while (aktif) {
+                int sisa = sisaWaktu.getAsInt();
+                if (!aktif) return;
+                saatTick.accept(sisa);
+                if (sisa <= 0) { if (aktif) saatHabis.run(); return; }
+                Thread.sleep(200);
             }
-            sisa--;
-        }
-        if (aktif) {
-            saatTick.accept(0);
-            saatHabis.run();
-        }
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        finally { thread = null; }
     }
-
     public void hentikan() {
         aktif = false;
+        Thread t = thread;
+        if (t != null) t.interrupt();
     }
 }

@@ -8,7 +8,9 @@ public class BayarKartu implements Pembayaran {
     private final String nomorKartu;
 
     public BayarKartu(String nomorKartu) {
-        this.nomorKartu = nomorKartu;
+        if (nomorKartu == null || !nomorKartu.matches("[0-9]{16}"))
+            throw new IllegalArgumentException("Kode kartu simulasi harus 16 digit.");
+        this.nomorKartu = nomorKartu.substring(12);
     }
 
     @Override
@@ -18,6 +20,7 @@ public class BayarKartu implements Pembayaran {
 
     @Override
     public void bayar(double jumlah) throws SaldoTidakCukupException {
+        bioskop.util.Validator.cekNominal(jumlah);
         if (jumlah > LIMIT_KARTU) {
             throw new SaldoTidakCukupException(jumlah, LIMIT_KARTU);
         }

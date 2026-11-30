@@ -12,6 +12,10 @@ public final class Dialogs {
         alert.setTitle(judul);
         alert.setHeaderText(judul);
         alert.setContentText(pesan);
+        var pane = alert.getDialogPane();
+        pane.getStylesheets().add(Dialogs.class.getResource("/style.css").toExternalForm());
+        pane.getStyleClass().add("cinetix-dialog");
+        pane.setMinWidth(400);
         alert.showAndWait();
     }
 
