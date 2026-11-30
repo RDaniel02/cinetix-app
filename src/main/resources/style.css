@@ -1,17 +1,49 @@
-.root { -fx-font-size: 14px; -fx-background-color: #f4f5f9; }
-.header { -fx-background-color: #1f2a44; }
-.judul-aplikasi { -fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold; }
-.judul-halaman { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1f2a44; }
-.button { -fx-background-radius: 8; -fx-padding: 8 18 8 18; -fx-cursor: hand; }
-.tombol-utama { -fx-background-color: #2f6fed; -fx-text-fill: white; -fx-font-weight: bold; }
-.tombol-bahaya { -fx-background-color: #d64545; -fx-text-fill: white; }
-.kursi-tersedia { -fx-background-color: #3cb371; -fx-text-fill: white; }
-.kursi-terpesan { -fx-background-color: #d64545; -fx-text-fill: white; -fx-opacity: 0.85; }
-.kursi-dipilih { -fx-background-color: #f2c200; -fx-text-fill: black; -fx-font-weight: bold; }
-.legenda { -fx-padding: 4 10 4 10; -fx-background-radius: 6; -fx-text-fill: white; }
-.legenda.kursi-dipilih { -fx-text-fill: black; }
-.layar { -fx-background-color: #8d99b3; -fx-text-fill: white; -fx-padding: 6; -fx-font-weight: bold; }
-.timer { -fx-text-fill: #d64545; -fx-font-weight: bold; }
-.total { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #1f2a44; }
-.toggle-button { -fx-background-radius: 8; -fx-padding: 8 14 8 14; -fx-cursor: hand; }
-.toggle-button:selected { -fx-background-color: #2f6fed; -fx-text-fill: white; -fx-font-weight: bold; }
+/* CineTix — Modern Cinema Dark & Gold */
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: #101216; -fx-base: #20232b; -fx-control-inner-background: #20232b; -fx-accent: #f4c45e; -fx-focus-color: #f4c45e; -fx-faint-focus-color: transparent; -fx-text-background-color: #f5f5f5; }
+.label { -fx-text-fill: #f5f5f5; }
+.header { -fx-background-color: #191c23; -fx-border-color: #333640; -fx-border-width: 0 0 1 0; }
+.judul-aplikasi { -fx-text-fill: #f4c45e; -fx-font-size: 26px; -fx-font-weight: bold; }
+.judul-halaman { -fx-font-size: 24px; -fx-font-weight: bold; }
+.hero-title { -fx-font-size: 30px; -fx-font-weight: bold; }
+.eyebrow { -fx-text-fill: #f4c45e; -fx-font-size: 12px; -fx-font-weight: bold; }
+.muted { -fx-text-fill: #aeb4c0; }
+.hero { -fx-background-color: linear-gradient(to right,#27252c,#3c3025); -fx-background-radius: 14; -fx-padding: 20; }
+.panel, .movie-card { -fx-background-color: #20232b; -fx-background-radius: 12; -fx-border-color: #383b45; -fx-border-radius: 12; -fx-padding: 14; }
+.movie-card { -fx-padding: 10; }
+.card-title { -fx-font-size: 16px; -fx-font-weight: bold; }
+.button, .toggle-button { -fx-background-color: #343842; -fx-text-fill: #f5f5f5; -fx-background-radius: 7; -fx-padding: 9 14; -fx-cursor: hand; }
+.button:hover, .toggle-button:hover { -fx-background-color: #484e5c; }
+.button:focused, .toggle-button:focused { -fx-border-color: #f4c45e; -fx-border-radius: 7; }
+.tombol-utama, .toggle-button:selected { -fx-background-color: #f4c45e; -fx-text-fill: #101216; -fx-font-weight: bold; }
+.tombol-utama:hover { -fx-background-color: #ffda87; }
+.text-field, .combo-box { -fx-background-color: #292d37; -fx-background-radius: 7; -fx-text-fill: #f5f5f5; -fx-prompt-text-fill: #aeb4c0; -fx-padding: 8; }
+.combo-box .list-cell { -fx-text-fill: #f5f5f5; }
+.list-cell, .table-row-cell { -fx-background-color: #20232b; -fx-text-fill: #f5f5f5; }
+.list-cell:filled:selected, .table-row-cell:selected { -fx-background-color: #66532a; }
+.table-view, .table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: #292d37; }
+.table-cell { -fx-text-fill: #f5f5f5; -fx-border-color: transparent; }
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; }
+.kursi-tersedia { -fx-background-color: #275d46; -fx-text-fill: white; }
+.kursi-tersedia:hover { -fx-background-color: #378260; }
+.kursi-terpesan, .kursi-terpesan:disabled { -fx-background-color: #793b3b; -fx-text-fill: white; -fx-opacity: 1; }
+.kursi-dipilih, .kursi-dipilih:hover { -fx-background-color: #f4c45e; -fx-text-fill: #101216; -fx-font-weight: bold; }
+.legenda { -fx-padding: 5 12; -fx-background-radius: 6; }
+.legenda.kursi-dipilih { -fx-text-fill: #101216; }
+.layar { -fx-background-color: #d8b975; -fx-background-radius: 10 10 2 2; -fx-text-fill: #101216; -fx-padding: 8; -fx-font-weight: bold; }
+.timer { -fx-text-fill: #f4c45e; -fx-font-weight: bold; }
+.total { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #f4c45e; }
+/* Sprint 4: compact catalogue, receipt and consistent dialogs. */
+.hero-compact { -fx-padding: 12 16; }
+.hero-compact .hero-title { -fx-font-size: 23px; }
+.movie-card { -fx-padding: 8; }
+.movie-card .card-title { -fx-font-size: 15px; }
+.combo-box > .list-cell:filled:selected { -fx-background-color: transparent; }
+.ticket-panel { -fx-background-color: #20232b; -fx-background-radius: 14; -fx-border-color: #383b45; -fx-border-radius: 14; -fx-padding: 18; }
+.ticket-payment { -fx-background-color: #191c23; -fx-background-radius: 10; -fx-border-color: #66532a; -fx-border-radius: 10; -fx-padding: 14; }
+.booking-code { -fx-text-fill: #f4c45e; -fx-font-size: 29px; -fx-font-weight: bold; }
+.ticket-seats { -fx-text-fill: #f4c45e; -fx-font-weight: bold; -fx-font-size: 20px; }
+.cinetix-dialog, .cinetix-dialog > .button-bar > .container, .cinetix-dialog > .content { -fx-background-color: #20232b; }
+.cinetix-dialog:header .header-panel { -fx-background-color: #191c23; }
+.cinetix-dialog .header-panel .label { -fx-text-fill: #f4c45e; -fx-font-weight: bold; }
+.cinetix-dialog .content.label { -fx-text-fill: #f5f5f5; -fx-wrap-text: true; }
+.cinetix-dialog .button:default { -fx-background-color: #f4c45e; -fx-text-fill: #101216; }

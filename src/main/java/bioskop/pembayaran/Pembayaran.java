@@ -16,17 +16,4 @@ public interface Pembayaran {
     default String getRingkasan(double jumlah) {
         return "Pembayaran " + getNama() + " sebesar " + Format.rupiah(jumlah);
     }
-
-    /** Membatalkan pembayaran yang sudah berhasil (misalnya data gagal disimpan). */
-    default void batalkan(double jumlah) { }
-
-    /** Jumlah uang yang diserahkan pembeli. Bawaan: sama dengan total. */
-    default long getDibayar(double jumlah) {
-        return Math.round(jumlah);
-    }
-
-    /** Kembalian (tunai) atau sisa saldo (e-wallet). Bawaan: 0. */
-    default long getSisa(double jumlah) {
-        return 0;
-    }
 }

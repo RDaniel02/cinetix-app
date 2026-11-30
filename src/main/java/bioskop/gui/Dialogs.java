@@ -2,7 +2,6 @@ package bioskop.gui;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
-import javafx.scene.control.ButtonType;
 
 /** Helper kecil untuk menampilkan kotak pesan. */
 public final class Dialogs {
@@ -13,6 +12,10 @@ public final class Dialogs {
         alert.setTitle(judul);
         alert.setHeaderText(judul);
         alert.setContentText(pesan);
+        var pane = alert.getDialogPane();
+        pane.getStylesheets().add(Dialogs.class.getResource("/style.css").toExternalForm());
+        pane.getStyleClass().add("cinetix-dialog");
+        pane.setMinWidth(400);
         alert.showAndWait();
     }
 
@@ -26,13 +29,5 @@ public final class Dialogs {
 
     public static void error(String judul, String pesan) {
         tampil(AlertType.ERROR, judul, pesan);
-    }
-
-    /** Kotak pertanyaan Ya/Tidak. Mengembalikan true kalau pengguna memilih Ya. */
-    public static boolean konfirmasi(String judul, String pesan) {
-        Alert alert = new Alert(AlertType.CONFIRMATION, pesan, ButtonType.YES, ButtonType.NO);
-        alert.setTitle(judul);
-        alert.setHeaderText(judul);
-        return alert.showAndWait().filter(tombol -> tombol == ButtonType.YES).isPresent();
     }
 }

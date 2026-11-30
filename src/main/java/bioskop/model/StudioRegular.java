@@ -8,6 +8,8 @@ public class StudioRegular extends Studio {
         super(nama, 6, 10);
     }
 
+    public StudioRegular(String id, String nama) { super(id, nama, 6, 10); }
+
     @Override
     public double getHargaTiket() {
         return HARGA_TIKET;

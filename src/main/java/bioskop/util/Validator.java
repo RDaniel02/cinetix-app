@@ -2,20 +2,11 @@ package bioskop.util;
 
 import bioskop.exception.InputTidakValidException;
 
-import java.time.DateTimeException;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
-
 /**
  * [MATERI: STRING] Validasi input memakai method String
  * (trim, replace, matches, isEmpty, length) dan regular expression.
  */
 public final class Validator {
-    private static final DateTimeFormatter FORMAT_LAHIR =
-            DateTimeFormatter.ofPattern("d-M-uuuu").withResolverStyle(ResolverStyle.STRICT);
-
     private Validator() { }
 
     /** Membersihkan teks: trim, spasi ganda jadi satu, karakter '|' diganti agar aman untuk file. */
@@ -27,6 +18,8 @@ public final class Validator {
     }
 
     public static String validasiTeks(String teks, String namaField) throws InputTidakValidException {
+        if (teks != null && (teks.contains("|") || teks.contains("\r") || teks.contains("\n")))
+            throw new InputTidakValidException(namaField + " mengandung karakter terlarang.");
         String bersih = bersihkan(teks);
         if (bersih.isEmpty()) {
             throw new InputTidakValidException(namaField + " tidak boleh kosong.");
@@ -34,124 +27,83 @@ public final class Validator {
         return bersih;
     }
 
-    /** Nama: huruf (termasuk huruf beraksen), spasi, titik, koma, apostrof, dan tanda hubung. */
     public static String validasiNama(String nama) throws InputTidakValidException {
         String bersih = validasiTeks(nama, "Nama");
-        if (!bersih.matches("\\p{L}[\\p{L} .,'\\-]{2,39}")) {
-            throw new InputTidakValidException(
-                    "Nama harus 3-40 karakter, diawali huruf, dan tidak boleh berisi angka.");
+        if (!bersih.matches("[A-Za-z .']{3,40}") || !bersih.matches(".*[A-Za-z].*")) {
+            throw new InputTidakValidException("Nama harus 3-40 karakter dan hanya berisi huruf.");
         }
         return bersih;
     }
 
-    /**
-     * No. HP: boleh memakai spasi, tanda strip, atau awalan +62 / 62. Hasilnya selalu dinormalkan
-     * ke format 08xxxxxxxxxx supaya pencocokan di Cek Pesanan konsisten.
-     */
     public static String validasiHp(String hp) throws InputTidakValidException {
-        String mentah = (hp == null) ? "" : hp.trim();
-        String pesan = "No. HP tidak valid. Contoh: 081234567890 atau +6281234567890.";
-        if (!mentah.matches("[0-9+\\s\\-]+")) {
-            throw new InputTidakValidException(pesan);
+        if (hp == null || !hp.matches("[+0-9 -]+")) throw new InputTidakValidException("Format nomor HP tidak valid.");
+        String bersih = hp.replace(" ", "").replace("-", "");
+        if (bersih.startsWith("+62")) bersih = "0" + bersih.substring(3);
+        else if (bersih.startsWith("62")) bersih = "0" + bersih.substring(2);
+        if (!bersih.matches("08\\d{8,11}")) {
+            throw new InputTidakValidException("No. HP harus diawali 08 dan berisi 10-13 digit angka.");
         }
-        String angka = mentah.replaceAll("[\\s\\-]", "");
-        if (angka.startsWith("+62")) {
-            angka = "0" + angka.substring(3);
-        } else if (angka.startsWith("62")) {
-            angka = "0" + angka.substring(2);
-        }
-        if (!angka.matches("08\\d{8,11}")) {
-            throw new InputTidakValidException(pesan);
-        }
-        return angka;
+        return bersih;
     }
 
-    /** Nomor kartu: 16 digit, bukan digit yang sama semua, dan lolos pemeriksaan Luhn. */
     public static String validasiKartu(String nomor) throws InputTidakValidException {
         String digit = (nomor == null) ? "" : nomor.replace(" ", "").replace("-", "");
-        if (!digit.matches("\\d{16}")) {
+        if (!digit.matches("[0-9]{16}")) {
             throw new InputTidakValidException("Nomor kartu harus 16 digit angka.");
         }
-        if (digit.chars().distinct().count() == 1 || !lulusLuhn(digit)) {
-            throw new InputTidakValidException("Nomor kartu tidak valid.");
-        }
+        if (!luhnValid(digit)) throw new InputTidakValidException("Checksum kartu simulasi tidak valid.");
         return digit;
     }
 
-    private static boolean lulusLuhn(String digit) {
-        int jumlah = 0;
-        boolean gandakan = false;
-        for (int i = digit.length() - 1; i >= 0; i--) {
-            int n = digit.charAt(i) - '0';
-            if (gandakan) {
-                n *= 2;
-                if (n > 9) {
-                    n -= 9;
-                }
-            }
-            jumlah += n;
-            gandakan = !gandakan;
+    public static boolean luhnValid(String digit) {
+        if (digit == null || !digit.matches("[0-9]{16}") || digit.matches("([0-9])\\1{15}")) return false;
+        int total = 0;
+        for (int i = digit.length()-1; i >= 0; i--) {
+            int n = digit.charAt(i)-'0';
+            if ((digit.length()-1-i)%2 == 1) { n *= 2; if (n > 9) n -= 9; }
+            total += n;
         }
-        return jumlah % 10 == 0;
+        return total % 10 == 0;
     }
 
-    /** Masa berlaku kartu berformat BB/TT, contoh 08/29. Kartu berlaku sampai akhir bulan itu. */
-    public static YearMonth validasiKadaluarsa(String teks, YearMonth sekarang) throws InputTidakValidException {
-        String bersih = (teks == null) ? "" : teks.trim();
-        if (!bersih.matches("(0[1-9]|1[0-2])\\s*/\\s*\\d{2}")) {
-            throw new InputTidakValidException("Masa berlaku harus berformat BB/TT, contoh 08/29.");
-        }
-        String[] bagian = bersih.split("\\s*/\\s*");
-        YearMonth berlaku = YearMonth.of(2000 + Integer.parseInt(bagian[1]), Integer.parseInt(bagian[0]));
-        if (berlaku.isBefore(sekarang)) {
-            throw new InputTidakValidException("Kartu sudah kedaluwarsa.");
-        }
-        return berlaku;
+    /** Validasi metadata rating dan nilai minimum untuk informasi pada layar. */
+    public static int usiaMinimum(String rating) {
+        if (rating == null) throw new IllegalArgumentException("Rating film wajib diisi.");
+        return switch (rating) {
+            case "SU" -> 0;
+            case "13+" -> 13;
+            case "17+" -> 17;
+            case "21+" -> 21;
+            default -> throw new IllegalArgumentException("Rating film harus SU, 13+, 17+, atau 21+.");
+        };
     }
 
-    public static String validasiCvv(String cvv) throws InputTidakValidException {
-        String bersih = (cvv == null) ? "" : cvv.trim();
-        if (!bersih.matches("\\d{3}")) {
-            throw new InputTidakValidException("CVV harus 3 digit angka.");
+    public static String validasiKodeBooking(String kode) throws InputTidakValidException {
+        String bersih = kode == null ? "" : kode.strip().toUpperCase(java.util.Locale.ROOT);
+        if (bersih.matches("BK[0-9]{4,10}")) {
+            try {
+                int nomor = Integer.parseInt(bersih.substring(2));
+                if (nomor > 0 && bersih.equals(String.format(java.util.Locale.ROOT,"BK%04d",nomor))) return bersih;
+            } catch (NumberFormatException ignored) { }
         }
-        return bersih;
+        throw new InputTidakValidException("Format kode booking tidak valid (contoh BK0001).");
     }
 
-    /**
-     * Nominal rupiah bulat. Titik sebagai pemisah ribuan boleh (100.000), tanda desimal ditolak
-     * supaya "1.5" tidak terbaca 15.
-     */
     public static double parseNominal(String teks) throws InputTidakValidException {
-        String pesan = "Nominal harus berupa rupiah bulat, contoh 100000 atau 100.000.";
-        String angka = (teks == null) ? "" : teks.trim().replaceFirst("(?i)^rp\\.?\\s*", "").replace(" ", "");
-        if (!angka.matches("\\d{1,3}(\\.\\d{3})+|\\d+")) {
-            throw new InputTidakValidException(pesan);
-        }
-        long nilai;
+        String angka = teks == null ? "" : teks.trim();
+        if (!angka.matches("[0-9]+|[1-9][0-9]{0,2}(\\.[0-9]{3})+"))
+            throw new InputTidakValidException("Format nominal tidak valid.");
         try {
-            nilai = Long.parseLong(angka.replace(".", ""));
-        } catch (NumberFormatException e) {
-            throw new InputTidakValidException(pesan);
+            long nilai = Long.parseLong(angka.replace(".", ""));
+            cekNominal(nilai);
+            return nilai;
+        } catch (IllegalArgumentException e) {
+            throw new InputTidakValidException("Nominal harus 1 sampai 1.000.000.000 rupiah.");
         }
-        if (nilai <= 0) {
-            throw new InputTidakValidException("Nominal harus lebih dari 0.");
-        }
-        return nilai;
     }
 
-    /** Tanggal lahir berformat hh-bb-tttt (atau hh/bb/tttt). Tidak boleh di masa depan. */
-    public static LocalDate parseTanggalLahir(String teks, LocalDate hariIni) throws InputTidakValidException {
-        String pesan = "Tanggal lahir harus berformat hh-bb-tttt, contoh 17-08-2005.";
-        String bersih = (teks == null) ? "" : teks.trim().replace('/', '-');
-        LocalDate lahir;
-        try {
-            lahir = LocalDate.parse(bersih, FORMAT_LAHIR);
-        } catch (DateTimeException e) {
-            throw new InputTidakValidException(pesan);
-        }
-        if (lahir.getYear() < 1900 || !lahir.isBefore(hariIni)) {
-            throw new InputTidakValidException(pesan);
-        }
-        return lahir;
+    public static void cekNominal(double nilai) {
+        if (!Double.isFinite(nilai) || nilai <= 0 || nilai > 1_000_000_000 || nilai != Math.rint(nilai))
+            throw new IllegalArgumentException("Nominal harus berupa rupiah bulat positif, maksimal 1 miliar.");
     }
 }

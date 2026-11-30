@@ -2,15 +2,19 @@ package bioskop.pembayaran;
 
 import bioskop.exception.SaldoTidakCukupException;
 
-/**
- * [MATERI: POLYMORPHISM] Pembayaran kartu kredit (simulasi). Nomor, masa berlaku, dan CVV sudah
- * divalidasi oleh Validator sebelum object ini dibuat.
- */
+/** [MATERI: POLYMORPHISM] Pembayaran kartu kredit dengan limit tetap (simulasi). */
 public class BayarKartu implements Pembayaran {
+    private static final double LIMIT_KARTU = 5_000_000;
     private final String nomorKartu;
 
     public BayarKartu(String nomorKartu) {
-        this.nomorKartu = nomorKartu;
+        // Constructor juga menjaga invariant ketika pembayaran dibuat tanpa GUI.
+        try {
+            String digit = bioskop.util.Validator.validasiKartu(nomorKartu);
+            this.nomorKartu = digit.substring(12);
+        } catch (bioskop.exception.InputTidakValidException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     @Override
@@ -20,7 +24,10 @@ public class BayarKartu implements Pembayaran {
 
     @Override
     public void bayar(double jumlah) throws SaldoTidakCukupException {
-        // Simulasi: kartu yang valid selalu disetujui bank.
+        bioskop.util.Validator.cekNominal(jumlah);
+        if (jumlah > LIMIT_KARTU) {
+            throw new SaldoTidakCukupException(jumlah, LIMIT_KARTU);
+        }
     }
 
     /** Menyembunyikan nomor kartu kecuali 4 digit terakhir (contoh penggunaan String). */

@@ -3,8 +3,6 @@ target/
 
 # Data yang dibuat saat aplikasi dijalankan (berbeda di tiap komputer)
 data/pemesanan.txt
-data/dompet.txt
-data/*.tmp
 struk/
 
 # File IDE
@@ -16,3 +14,15 @@ struk/
 .settings/
 nbproject/
 .DS_Store
+
+# Lock runtime dan file sementara
+data/.cinetix.lock
+data/.cinetix-*.tmp
+
+# State V3 dan hasil distribusi lokal
+/data/state-v3.txt
+/data/state-v3.guard
+/data/*.bak
+/data/dompet.txt
+/dist/
+*.class

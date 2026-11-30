@@ -8,6 +8,8 @@ public class StudioIMAX extends Studio {
         super(nama, 8, 16);
     }
 
+    public StudioIMAX(String id, String nama) { super(id, nama, 8, 16); }
+
     @Override
     public double getHargaTiket() {
         return HARGA_TIKET;

@@ -1,66 +1,34 @@
 package bioskop.gui;
 
 import bioskop.exception.InputTidakValidException;
-import bioskop.model.Pemesanan;
 import bioskop.service.PemesananService;
-import bioskop.util.Validator;
 import javafx.geometry.Insets;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
 
-import java.util.Optional;
-
-/**
- * Halaman Cek Pesanan. Tanpa login, pesanan dicari dengan kode booking dan nomor HP yang dipakai
- * saat memesan, jadi pembeli tidak bisa melihat data pembeli lain.
- */
+/** Pencarian lokal: kode booking dan nomor HP harus cocok pada transaksi yang sama. */
 public class CekPesananView extends VBox {
-    private final TextField fKode = new TextField();
-    private final TextField fHp = new TextField();
-
     public CekPesananView(MainApp app, PemesananService service) {
-        setSpacing(12);
-        setPadding(new Insets(20));
-
-        Label judul = new Label("Cek Pesanan");
-        judul.getStyleClass().add("judul-halaman");
-        Label petunjuk = new Label("Masukkan kode booking dan nomor HP yang dipakai saat memesan.");
-
-        fKode.setPromptText("Contoh: BK0001");
-        fHp.setPromptText("08xxxxxxxxxx");
-
-        GridPane form = new GridPane();
-        form.setHgap(12);
-        form.setVgap(10);
-        form.addRow(0, new Label("Kode booking"), fKode);
-        form.addRow(1, new Label("No. HP"), fHp);
-
-        Button btnCari = new Button("Cari Pesanan");
-        btnCari.getStyleClass().add("tombol-utama");
-        btnCari.setOnAction(e -> {
+        setSpacing(14); setPadding(new Insets(24));
+        Label heading = new Label("Cek pesanan"); heading.getStyleClass().add("judul-halaman");
+        Label info = new Label("Masukkan kode booking dan nomor HP saat memesan tiket."); info.setWrapText(true);
+        TextField code = new TextField(); code.setPromptText("BK0001");
+        TextField phone = new TextField(); phone.setPromptText("08xxxxxxxxxx");
+        Label status = new Label(); status.setWrapText(true);
+        Button find = new Button("Cari pesanan"); find.getStyleClass().add("tombol-utama");
+        Runnable search = () -> {
             try {
-                String kode = Validator.validasiTeks(fKode.getText(), "Kode booking");
-                String hp = Validator.validasiHp(fHp.getText());
-                Optional<Pemesanan> hasil = service.cariPesanan(kode, hp);
-                if (hasil.isPresent()) {
-                    app.tampilStruk(hasil.get(), app::tampilCekPesanan);
-                } else {
-                    // Sengaja tidak menyebut bagian mana yang salah, supaya kode orang lain tidak bisa ditebak.
-                    Dialogs.peringatan("Tidak Ditemukan",
-                            "Pesanan tidak ditemukan. Periksa kode booking dan nomor HP.");
-                }
-            } catch (InputTidakValidException ex) {
-                Dialogs.peringatan("Input Tidak Valid", ex.getMessage());
-            }
-        });
-
-        Button btnKembali = new Button("Kembali");
-        btnKembali.setOnAction(e -> app.tampilFilm());
-
-        getChildren().addAll(judul, petunjuk, form, new HBox(10, btnCari, btnKembali));
+                var result = service.cekPesanan(code.getText(),phone.getText());
+                if (result.isPresent()) app.tampilStrukLookup(result.get());
+                else status.setText("Pesanan tidak ditemukan atau informasi tidak sesuai.");
+            } catch (InputTidakValidException | IllegalStateException e) { status.setText(e.getMessage()); }
+        };
+        find.setOnAction(e -> search.run()); code.setOnAction(e -> search.run()); phone.setOnAction(e -> search.run());
+        code.textProperty().addListener((o,a,b)->status.setText("")); phone.textProperty().addListener((o,a,b)->status.setText(""));
+        VBox panel = new VBox(10,info,new Label("Kode booking"),code,new Label("Nomor HP"),phone,find,status);
+        panel.setMaxWidth(600); panel.getStyleClass().add("panel");
+        Button back = new Button("Kembali ke katalog"); back.setOnAction(e -> app.tampilFilm());
+        Label note = new Label("Pencarian lokal untuk simulasi; bukan autentikasi akun."); note.getStyleClass().add("muted"); note.setWrapText(true);
+        getChildren().addAll(heading,panel,note,back);
     }
 }

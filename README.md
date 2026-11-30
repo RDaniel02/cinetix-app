@@ -1,131 +1,116 @@
-# CineTix - Sistem Pemesanan Tiket Bioskop (Java + JavaFX)
+# CineTix
 
-## Panduan Cepat untuk Anggota Kelompok (pemula)
+Sistem pemesanan tiket bioskop berbasis desktop, dikembangkan sebagai proyek akhir Pemrograman Berorientasi Objek (PBO). CineTix menyimulasikan pemilihan film, jadwal, reservasi kursi, pembayaran dan penerbitan e-ticket menggunakan JavaFX. Data disimpan secara lokal, tanpa database eksternal.
 
-Lakukan berurutan. Langkah 1 dan 2 cukup sekali per komputer.
+## Fitur
 
-**1. Pasang JDK 17 atau lebih baru**
-- Unduh dari https://adoptium.net (pilih versi 17 atau 21), lalu pasang.
-- Cek di terminal: `java -version` harus menampilkan angka 17 atau lebih.
+- Katalog empat film fiktif, poster, pencarian judul dan filter genre.
+- Jadwal tujuh hari pada empat ruangan fisik, berdasarkan durasi film dengan jeda persiapan 20 menit.
+- Denah kursi sesuai penayangan, maksimal enam kursi, reservasi 120 detik.
+- Informasi klasifikasi usia SU, 13+, 17+, dan 21+ pada katalog, jadwal, dan checkout tanpa meminta usia penonton.
+- Simulasi pembayaran tunai, e-wallet persisten dan kartu dengan validasi Luhn.
+- E-ticket, ekspor struk TXT, riwayat lokal serta pencarian pesanan berdasarkan kode booking dan nomor HP.
+- Penyimpanan state V3 dengan atomic replacement, locking dan perlindungan migrasi data lama.
 
-**2. Pasang Maven**
-- Unduh "Binary zip archive" dari https://maven.apache.org/download.cgi, ekstrak, lalu tambahkan folder `bin`-nya ke PATH
-  (panduan resmi: https://maven.apache.org/install.html).
-- Tutup dan buka lagi terminal, lalu cek: `mvn -version` harus menampilkan versi Maven dan Java 17+.
+Seluruh pelanggan dan pembayaran harus menggunakan data fiktif. Wallet dan pencarian pesanan bukan sistem akun terautentikasi atau layanan keuangan nyata.
 
-**3. Ambil proyek**
-- Clone repository lewat GitHub Desktop (File > Clone repository), atau ekstrak zip.
+## Menjalankan aplikasi
 
-**4. Jalankan**
-- Buka terminal **di folder yang berisi file `pom.xml`**
-  (di VS Code: menu Terminal > New Terminal setelah File > Open Folder).
-- Ketik: `mvn javafx:run`
-- Pertama kali butuh internet dan beberapa menit karena mengunduh JavaFX. Setelah itu jauh lebih cepat.
-- Jendela aplikasi CineTix akan terbuka. Untuk menutup, tutup jendelanya.
+Prasyarat pengembangan: JDK 17+ (JavaFX 21.0.2), Maven, dan internet untuk pengunduhan dependency pertama. Gunakan JDK yang sama untuk `java`, `javac`, `jar`, `jpackage` dan Maven. Setelah clone/ekstrak, buka terminal di folder berisi `pom.xml`.
 
-## Kebutuhan
-- JDK 17 atau lebih baru
-- Maven (cara termudah), atau IDE + JavaFX SDK 21
-
-## Cara menjalankan
-
-### Opsi 1: Maven (disarankan)
+```cmd
+java -version
+mvn -version
+mvn clean compile
+mvn javafx:run
 ```
-mvn clean javafx:run
+
+Jika memakai distribusi Windows app-image, ekstrak seluruh folder lalu buka `CineTix.exe`; runtime sudah disertakan bila packaging berhasil. Alternatif portable: jalankan `CineTix.bat` dengan Java 17+ x64. Jangan memisahkan EXE/JAR dari file pendamping.
+
+## Studio dan harga
+
+| Ruangan | ID | Kapasitas | Harga dasar | Jam mulai pertama |
+|---|---|---:|---:|---|
+| Regular 1 | REG-1 | 60 | Rp35.000 | 10:00 |
+| Regular 2 | REG-2 | 60 | Rp35.000 | 10:30 |
+| IMAX 1 | IMAX-1 | 128 | Rp50.000 | 12:00 |
+| Premiere 1 | PREM-1 | 30 | Rp65.000 | 13:00 |
+
+Tambahan per tiket: snack Rp25.000 atau snack + merchandise Rp75.000. Jadwal dimulai paling lambat 22:30; akhir film boleh melewati tengah malam. Penayangan yang diterbitkan menggunakan snapshot tetap. Saldo awal wallet demo Rp500.000 per nomor HP kanonik, tanpa top-up. Nomor kartu uji tetap `4111111111111111`, limit simulasi Rp5.000.000. Luhn bukan verifikasi rekening/kartu bank. Klasifikasi usia ditampilkan sebagai informasi; pemeriksaan kelayakan masuk studio berada di luar cakupan aplikasi. Usia dan tanggal lahir tidak dikumpulkan.
+
+## Struktur proyek
+
+```text
+src/main/java/bioskop/
+  model/        Film, Jadwal, Studio, Reservasi, TransactionState, Pemesanan
+  service/      JadwalPlanner, PemesananService
+  pembayaran/   Pembayaran, BayarTunai, BayarEWallet, BayarKartu
+  tiket/        Tiket dan turunannya
+  io/           FileManager, StateCodec, StrukPrinter
+  util/         Validator, Format, Repository, AppPaths
+  thread/       KursiTimer, PembayaranThread
+  gui/          JavaFX, termasuk CekPesananView
+  exception/    Exception khusus aplikasi
+src/main/resources/  CSS dan poster lokal
+data/                Katalog awal, runtime state (diabaikan Git)
+tests/               Regression suite dan path tests
+packaging/           Windows build script dan launcher
 ```
-Assertion sudah aktif (opsi `-ea` di pom.xml).
 
-### Opsi 2: IntelliJ / Eclipse / NetBeans tanpa Maven
-1. Unduh JavaFX SDK dari https://gluonhq.com/products/javafx/
-2. Tambahkan folder `lib` JavaFX ke library proyek
-3. Main class: `bioskop.Main`
-4. VM options:
-   `--module-path /path/ke/javafx-sdk/lib --add-modules javafx.controls -ea`
-5. Tandai `src/main/resources` sebagai Resources Root (agar style.css terbaca)
+## Penerapan PBO
 
-## Data
-- `data/film.txt`, `data/pemesanan.txt`, dan `data/dompet.txt` (saldo e-wallet simulasi) dibuat otomatis di folder tempat program dijalankan
-- Struk tersimpan di folder `struk/`
-
-## Peta materi
-| Materi | Lokasi |
+| Konsep | Contoh |
 |---|---|
-| OOP Introduction | `model/*` |
-| Variables | `Film` (static, final, instance), variabel lokal di seluruh kode |
-| Inheritance | `Studio` -> `StudioRegular`/`StudioIMAX`/`StudioPremiere`; `Tiket` -> `TiketBiasa`/`TiketSnack`/`TiketSnackMerchandise` |
-| Encapsulation | atribut private + getter/setter bervalidasi (`Film`, `Pemesanan`) |
-| Polymorphism | overriding `hitungHarga()`, overloading `hitungTotal()`, `Pembayaran` |
-| Abstraction | abstract class `Studio`, `Tiket`; interface `Pembayaran` |
-| String | `Validator`, `StrukPrinter`, `Format`, `Pemesanan.toCsv()` |
-| Generics & Collections | `Repository<T>`, `List`, `Set`, `HashMap`, `Comparator` |
-| Exceptions & Assertions | paket `exception`, `try-catch-finally`, `assert` di `Tiket` dan `PemesananService` |
-| Java IO | `FileManager`, `StrukPrinter` |
-| Java GUI | paket `gui` (JavaFX) |
-| Multithreading | `KursiTimer`, `PembayaranThread`, `synchronized` di `Jadwal` dan `PemesananService` |
+| Encapsulation | `Film`, `Pemesanan`, `Jadwal`, getter dan validasi |
+| Abstraction & inheritance | `Studio` dan `Tiket` beserta turunannya |
+| Interface & polymorphism | `Pembayaran` dan tiga metode simulasi, perhitungan tiket |
+| Generics & collections | `Repository<T>`, List, Set, Map |
+| String & exception | `Validator`, `StateCodec`, custom exceptions |
+| Assertion | Invariant transaksi di service |
+| Java I/O | `FileManager`, `StateCodec`, `StrukPrinter` |
+| GUI & multithreading | JavaFX, `KursiTimer`, `PembayaranThread`, synchronization |
 
-## Alur dibaca untuk belajar
-`model` -> `tiket` -> `pembayaran` -> `exception` -> `util` -> `io` -> `service` -> `thread` -> `gui`
+## Pengujian
 
-## Menambah / mengubah daftar film (tanpa mengubah kode)
-Aplikasi ini dari sudut pandang pelanggan, jadi tidak ada tombol tambah/hapus film.
-Daftar film dibaca dari file `data/film.txt` yang dibuat otomatis saat program pertama kali dijalankan.
-1. Jalankan aplikasi sekali, lalu tutup.
-2. Buka `data/film.txt` dengan teks editor. Satu baris = satu film, format:
-   `judul|genre|durasi(menit)|rating`
-   Contoh: `Bintang Jatuh|Drama|110|13+`
-3. Simpan, lalu jalankan aplikasi lagi. Setiap film otomatis mendapat jadwal (lihat bagian Jadwal di bawah).
+Windows CMD:
 
-## Harga dan kapasitas
-Harga tiket ditentukan oleh studio (satu tempat saja, jadi tampilan jadwal dan total pembayaran selalu sama):
-| Studio | Harga | Kursi | Lokasi di kode |
-|---|---|---|---|
-| Regular | Rp35.000 | 6 x 10 = 60 | `model/StudioRegular.java` |
-| IMAX | Rp50.000 | 8 x 16 = 128 | `model/StudioIMAX.java` |
-| Premiere | Rp65.000 | 5 x 6 = 30 | `model/StudioPremiere.java` |
+```cmd
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-core-tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-distribution-paths.ps1
+mvn clean compile
+mvn javafx:run
+```
 
-Paket tambahan (harga per tiket): snack Rp25.000, snack + merchandise Rp75.000.
-Ubah di `tiket/TiketSnack.java` dan `tiket/TiketSnackMerchandise.java`.
+Linux:
 
-## Jadwal
-Jadwal dibuat per tanggal untuk 7 hari ke depan (hari ini dan 6 hari berikutnya). Kursi dihitung per tayangan, jadi besok kursi kembali kosong.
+```bash
+bash tests/run-core-tests.sh -ea
+bash tests/run-core-tests.sh
+bash tests/run-distribution-paths.sh
+```
 
-Studio adalah ruangan fisik, dan tiap slot hanya memutar satu film:
-| Studio | Slot pertama | Harga |
-|---|---|---|
-| Studio Regular 1 | 10:00 | Rp35.000 |
-| Studio Regular 2 | 10:30 | Rp35.000 |
-| Studio IMAX 1 | 12:00 | Rp50.000 |
-| Studio Premiere 1 | 13:00 | Rp65.000 |
+Final RC (4.5.6): 95/95 core tests dengan/tanpa assertion, 4/4 path tests lulus pada Linux. 44 file Java lolos pemeriksaan sintaks; kompilasi penuh Maven dan runtime GUI Final RC belum diuji. Baseline 4.5.3 telah lulus 76/76 core, 4/4 path, dan kompilasi 43 file di Windows berdasarkan log pengguna. Empat pemanggilan deprecated constructor wallet dalam test suite disengaja untuk menguji nominal caller tidak dipercaya.
 
-Slot berikutnya dimulai setelah film selesai ditambah jeda 20 menit (dibulatkan ke kelipatan 5 menit). Tayangan terakhir mulai paling lambat 22:30.
-Film bergilir antar studio dan antar hari menurut aturan tetap, jadi jadwalnya sama setiap kali aplikasi dibuka.
+## Distribusi Windows
 
-Pengaturan ada di `service/PemesananService.java` (`daftarStudio`, `JAM_BUKA`, `MULAI_TERAKHIR`) dan `util/Konstanta.java` (`HARI_PENJUALAN`, `JEDA_BERSIH_MENIT`).
+Setelah source dan GUI terbaru lulus acceptance, tutup aplikasi dan jalankan:
 
-## Aturan pemesanan
-- Tiket hanya dijual sebelum film mulai. Tayangan yang sudah mulai tampil "Sudah tayang" dan tidak bisa dipilih.
-- Kursi ditahan 120 detik atas nama satu transaksi (`Konstanta.DURASI_TAHAN_DETIK`), lalu otomatis lepas. Selama pembayaran diproses, penahanan tidak kedaluwarsa.
-- Pembayaran hanya diproses kalau penahanan masih sah, jadi satu kursi tidak bisa terjual dua kali. Kalau data gagal tersimpan, pembayaran dibatalkan.
-- Film rating 13+ atau 17+ meminta tanggal lahir pemesan. Usia dihitung pada tanggal tayang dan tanggal lahir tidak disimpan. Usia semua penonton tetap diperiksa di pintu studio.
-- Kursi yang tidak berdampingan diberi peringatan, tetapi tetap boleh dilanjutkan.
-- Tiket tidak dapat dibatalkan atau dikembalikan (tertulis di struk), jadi tidak ada fitur pembatalan.
-- Cek Pesanan: pesanan dicari dengan kode booking dan nomor HP yang cocok.
+```cmd
+powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-windows.ps1
+```
 
-## Pembayaran (simulasi)
-- Tunai: kembalian dihitung dan tampil di struk.
-- E-Wallet: saldo milik nomor HP pemesan, tersimpan di `data/dompet.txt`. Nomor baru mulai dengan Rp500.000 (`Konstanta.SALDO_AWAL_EWALLET`). Untuk mengatur ulang, tutup aplikasi lalu hapus file itu.
-- Kartu Kredit: nomor diperiksa (16 digit dan rumus Luhn), masa berlaku BB/TT, dan CVV 3 digit. Kartu uji: `4111 1111 1111 1111`.
+Output baru di `dist/release-.../`. `-PortableOnly` membuat versi JAR/BAT saja. Jalankan hasil distribusi, uji transaksi/restart/ekspor secara offline, lalu zip seluruh folder yang sudah diuji. Packaging Final RC belum dijalankan. Jangan menggunakan executable Sprint 4 sebagai hasil rilis V3.
 
-Data pemesanan dari versi lama tetap terbaca, tetapi tidak punya tanggal tayang sehingga tidak lagi menghalangi kursi. Hapus `data/pemesanan.txt` kalau ingin mulai bersih.
+## Data dan kompatibilitas
 
-## Masalah umum
-| Pesan / gejala | Penyebab dan solusi |
-|---|---|
-| `mvn is not recognized` / `command not found: mvn` | Maven belum terpasang atau belum ada di PATH. Ulangi langkah 2, lalu buka terminal baru. |
-| `java is not recognized` | JDK belum terpasang atau belum ada di PATH. Ulangi langkah 1. |
-| `JAVA_HOME is not defined correctly` | Atur variabel lingkungan `JAVA_HOME` ke folder JDK (contoh: `C:\Program Files\Eclipse Adoptium\jdk-17...`). |
-| `invalid target release: 17` atau `release version 17 not supported` | Versi JDK terlalu lama. Pasang JDK 17 atau lebih baru. |
-| `No POM in this directory` | Terminal dibuka di folder yang salah. Pindah ke folder yang berisi `pom.xml`. |
-| `JavaFX runtime components are missing` | Program dijalankan langsung dari tombol Run IDE tanpa pengaturan JavaFX. Jalankan lewat `mvn javafx:run`. |
-| Gagal mengunduh dependency | Cek koneksi internet, lalu ulangi perintahnya. |
-| Data pemesanan ingin dikosongkan | Tutup aplikasi, hapus file `data/pemesanan.txt` (dan `data/dompet.txt` untuk mengembalikan saldo e-wallet), lalu jalankan lagi. |
+- `film.txt` menyimpan katalog V2 (UUID film, judul, genre, durasi 30–300 menit, rating wajib SU/13+/17+/21+).
+- `state-v3.txt` menyimpan manifest penayangan, booking, saldo dan hubungan booking ke penayangan. `state-v3.guard` menandai state yang sudah dibuat.
+- Data V1 tanpa tanggal dan V2 lampau diarsipkan, file lama dan backup dipertahankan. V2 hari ini/mendatang ditolak sampai rekonsiliasi. Format data branch lain tidak diimpor otomatis.
+- Cadangkan seluruh folder `data/` saat kedua aplikasi tertutup. Jangan menghapus guard atau mengedit state untuk reset demo; gunakan direktori proyek/distribusi baru dengan data awal bersih.
+- Cek Pesanan mencocokkan kode booking dan HP kanonik pada satu record. Riwayat lokal tidak dilindungi login. E-ticket hasil pencarian menyamarkan HP di layar; ekspor TXT mempertahankan data struk lengkap. Jangan membagikan data pelanggan nyata.
+- Luhn berlaku untuk pembayaran kartu baru. Rating film tetap divalidasi sebagai metadata, bukan syarat pembayaran. Format state V3 tidak berubah.
+- Apabila hasil commit tidak pasti, tutup aplikasi dan rekonsiliasi setelah restart. Jangan mencoba membayar lagi sebelum status transaksi jelas.
+
+## Kontribusi
+
+Pengembangan melanjutkan source awal proyek CineTix. Konsep studio fisik, wallet, Luhn, informasi klasifikasi usia dan pencarian pesanan terinspirasi dari branch `perbaikan-logika-pemesanan` (referensi commit `33d6db4`), dengan implementasi dan reliability layer berbasis Sprint 4/V3. Review kelompok diperlukan sebelum merge.
