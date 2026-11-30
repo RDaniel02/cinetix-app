@@ -3,6 +3,8 @@ target/
 
 # Data yang dibuat saat aplikasi dijalankan (berbeda di tiap komputer)
 data/pemesanan.txt
+data/dompet.txt
+data/*.tmp
 struk/
 
 # File IDE

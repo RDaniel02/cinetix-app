@@ -49,10 +49,10 @@ public class FilmView extends VBox {
         btnPilih.getStyleClass().add("tombol-utama");
         btnPilih.setOnAction(e -> pilihFilm());
 
-        Button btnRiwayat = new Button("Tiket Saya");
-        btnRiwayat.setOnAction(e -> app.tampilRiwayat());
+        Button btnCekPesanan = new Button("Cek Pesanan");
+        btnCekPesanan.setOnAction(e -> app.tampilCekPesanan());
 
-        getChildren().addAll(judul, tabel, new HBox(10, btnPilih, btnRiwayat));
+        getChildren().addAll(judul, tabel, new HBox(10, btnPilih, btnCekPesanan));
     }
 
     private void pilihFilm() {

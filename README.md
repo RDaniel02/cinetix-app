@@ -44,7 +44,7 @@ Assertion sudah aktif (opsi `-ea` di pom.xml).
 5. Tandai `src/main/resources` sebagai Resources Root (agar style.css terbaca)
 
 ## Data
-- `data/film.txt` dan `data/pemesanan.txt` dibuat otomatis di folder tempat program dijalankan
+- `data/film.txt`, `data/pemesanan.txt`, dan `data/dompet.txt` (saldo e-wallet simulasi) dibuat otomatis di folder tempat program dijalankan
 - Struk tersimpan di folder `struk/`
 
 ## Peta materi
@@ -73,7 +73,7 @@ Daftar film dibaca dari file `data/film.txt` yang dibuat otomatis saat program p
 2. Buka `data/film.txt` dengan teks editor. Satu baris = satu film, format:
    `judul|genre|durasi(menit)|rating`
    Contoh: `Bintang Jatuh|Drama|110|13+`
-3. Simpan, lalu jalankan aplikasi lagi. Setiap film otomatis mendapat jadwal di ketiga studio (lihat bagian Jadwal di bawah).
+3. Simpan, lalu jalankan aplikasi lagi. Setiap film otomatis mendapat jadwal (lihat bagian Jadwal di bawah).
 
 ## Harga dan kapasitas
 Harga tiket ditentukan oleh studio (satu tempat saja, jadi tampilan jadwal dan total pembayaran selalu sama):
@@ -87,18 +87,36 @@ Paket tambahan (harga per tiket): snack Rp25.000, snack + merchandise Rp75.000.
 Ubah di `tiket/TiketSnack.java` dan `tiket/TiketSnackMerchandise.java`.
 
 ## Jadwal
-Tiap studio ada di ruangan berbeda, jadi boleh tayang di jam yang sama. Jam tayang per hari (per film):
-| Studio | Jam tayang |
-|---|---|
-| Regular (paling sering) | 10:00, 12:30, 15:00, 17:30, 20:00, 22:30 |
-| IMAX | 13:00, 16:30, 20:00 |
-| Premiere (paling jarang) | 14:00, 19:00 |
+Jadwal dibuat per tanggal untuk 7 hari ke depan (hari ini dan 6 hari berikutnya). Kursi dihitung per tayangan, jadi besok kursi kembali kosong.
 
-Ubah jamnya lewat konstanta `JAM_REGULAR`, `JAM_IMAX`, dan `JAM_PREMIERE` di `service/PemesananService.java`
-(tambah atau kurangi isi array untuk mengubah frekuensi tayang).
-Catatan penyederhanaan: tiap film dianggap punya ruang studionya sendiri, jadi aplikasi tidak memeriksa bentrok antar film dalam satu ruangan.
+Studio adalah ruangan fisik, dan tiap slot hanya memutar satu film:
+| Studio | Slot pertama | Harga |
+|---|---|---|
+| Studio Regular 1 | 10:00 | Rp35.000 |
+| Studio Regular 2 | 10:30 | Rp35.000 |
+| Studio IMAX 1 | 12:00 | Rp50.000 |
+| Studio Premiere 1 | 13:00 | Rp65.000 |
 
-Jika sebelumnya sudah ada data pemesanan dari versi lama, hapus `data/pemesanan.txt` agar kursi tidak tercampur.
+Slot berikutnya dimulai setelah film selesai ditambah jeda 20 menit (dibulatkan ke kelipatan 5 menit). Tayangan terakhir mulai paling lambat 22:30.
+Film bergilir antar studio dan antar hari menurut aturan tetap, jadi jadwalnya sama setiap kali aplikasi dibuka.
+
+Pengaturan ada di `service/PemesananService.java` (`daftarStudio`, `JAM_BUKA`, `MULAI_TERAKHIR`) dan `util/Konstanta.java` (`HARI_PENJUALAN`, `JEDA_BERSIH_MENIT`).
+
+## Aturan pemesanan
+- Tiket hanya dijual sebelum film mulai. Tayangan yang sudah mulai tampil "Sudah tayang" dan tidak bisa dipilih.
+- Kursi ditahan 120 detik atas nama satu transaksi (`Konstanta.DURASI_TAHAN_DETIK`), lalu otomatis lepas. Selama pembayaran diproses, penahanan tidak kedaluwarsa.
+- Pembayaran hanya diproses kalau penahanan masih sah, jadi satu kursi tidak bisa terjual dua kali. Kalau data gagal tersimpan, pembayaran dibatalkan.
+- Film rating 13+ atau 17+ meminta tanggal lahir pemesan. Usia dihitung pada tanggal tayang dan tanggal lahir tidak disimpan. Usia semua penonton tetap diperiksa di pintu studio.
+- Kursi yang tidak berdampingan diberi peringatan, tetapi tetap boleh dilanjutkan.
+- Tiket tidak dapat dibatalkan atau dikembalikan (tertulis di struk), jadi tidak ada fitur pembatalan.
+- Cek Pesanan: pesanan dicari dengan kode booking dan nomor HP yang cocok.
+
+## Pembayaran (simulasi)
+- Tunai: kembalian dihitung dan tampil di struk.
+- E-Wallet: saldo milik nomor HP pemesan, tersimpan di `data/dompet.txt`. Nomor baru mulai dengan Rp500.000 (`Konstanta.SALDO_AWAL_EWALLET`). Untuk mengatur ulang, tutup aplikasi lalu hapus file itu.
+- Kartu Kredit: nomor diperiksa (16 digit dan rumus Luhn), masa berlaku BB/TT, dan CVV 3 digit. Kartu uji: `4111 1111 1111 1111`.
+
+Data pemesanan dari versi lama tetap terbaca, tetapi tidak punya tanggal tayang sehingga tidak lagi menghalangi kursi. Hapus `data/pemesanan.txt` kalau ingin mulai bersih.
 
 ## Masalah umum
 | Pesan / gejala | Penyebab dan solusi |
@@ -110,4 +128,4 @@ Jika sebelumnya sudah ada data pemesanan dari versi lama, hapus `data/pemesanan.
 | `No POM in this directory` | Terminal dibuka di folder yang salah. Pindah ke folder yang berisi `pom.xml`. |
 | `JavaFX runtime components are missing` | Program dijalankan langsung dari tombol Run IDE tanpa pengaturan JavaFX. Jalankan lewat `mvn javafx:run`. |
 | Gagal mengunduh dependency | Cek koneksi internet, lalu ulangi perintahnya. |
-| Data pemesanan ingin dikosongkan | Tutup aplikasi, hapus file `data/pemesanan.txt`, lalu jalankan lagi. |
+| Data pemesanan ingin dikosongkan | Tutup aplikasi, hapus file `data/pemesanan.txt` (dan `data/dompet.txt` untuk mengembalikan saldo e-wallet), lalu jalankan lagi. |

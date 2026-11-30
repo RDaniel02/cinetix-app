@@ -1,8 +1,10 @@
 package bioskop.gui;
 
 import bioskop.exception.KursiSudahDipesanException;
+import bioskop.exception.PemesananGagalException;
 import bioskop.model.Jadwal;
 import bioskop.model.Kursi;
+import bioskop.model.Penahanan;
 import bioskop.model.Studio;
 import bioskop.service.PemesananService;
 import javafx.geometry.Insets;
@@ -13,14 +15,16 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Halaman 3: denah kursi. Hijau = tersedia, merah = terpesan, kuning = dipilih. */
+/** Halaman 3: denah kursi. Hijau = tersedia, merah = terpesan atau ditahan, kuning = dipilih. */
 public class KursiView extends VBox {
     private static final int MAKS_KURSI = 6;
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     private final MainApp app;
     private final PemesananService service;
@@ -37,7 +41,9 @@ public class KursiView extends VBox {
         setPadding(new Insets(20));
         setAlignment(Pos.TOP_CENTER);
 
-        Label judul = new Label("Pilih Kursi: " + jadwal.getFilm().getJudul() + " (" + jadwal.getJam() + ") - " + jadwal.getStudio().getNama());
+        Label judul = new Label("Pilih Kursi: " + jadwal.getFilm().getJudul() + " ("
+                + jadwal.getTanggal().format(FORMAT_TANGGAL) + ", " + jadwal.getJam() + ") - "
+                + jadwal.getStudio().getNama());
         judul.getStyleClass().add("judul-halaman");
 
         Label layar = new Label("LAYAR");
@@ -58,7 +64,7 @@ public class KursiView extends VBox {
         btnLanjut.getStyleClass().add("tombol-utama");
         btnLanjut.setOnAction(e -> lanjut());
         Button btnKembali = new Button("Kembali");
-        btnKembali.setOnAction(e -> app.tampilJadwal(jadwal.getFilm()));
+        btnKembali.setOnAction(e -> kembaliKeJadwal());
         HBox tombol = new HBox(10, btnLanjut, btnKembali);
         tombol.setAlignment(Pos.CENTER);
 
@@ -71,6 +77,10 @@ public class KursiView extends VBox {
         return l;
     }
 
+    private void kembaliKeJadwal() {
+        app.tampilJadwal(jadwal.getFilm(), jadwal.getTanggal());
+    }
+
     private void gambarDenah() {
         grid.getChildren().clear();
         Studio studio = jadwal.getStudio();
@@ -79,7 +89,7 @@ public class KursiView extends VBox {
                 Kursi kursi = new Kursi((char) ('A' + r), c + 1);
                 String kode = kursi.getKode();
 
-                if (jadwal.isTerpesan(kode) || jadwal.isDitahan(kode)) {
+                if (service.isKursiTerisi(jadwal, kode)) {
                     kursi.setStatus(Kursi.Status.TERPESAN);
                 } else if (dipilih.contains(kode)) {
                     kursi.setStatus(Kursi.Status.DIPILIH);
@@ -125,13 +135,23 @@ public class KursiView extends VBox {
             return;
         }
         List<String> daftar = new ArrayList<>(dipilih);
+        if (!PemesananService.kursiBerdampingan(daftar)
+                && !Dialogs.konfirmasi("Kursi Tidak Berdampingan",
+                "Kursi yang dipilih tidak berdampingan dalam satu baris. Tetap lanjutkan?")) {
+            return;
+        }
         try {
-            service.tahanKursi(jadwal, daftar);
-            app.tampilPembayaran(jadwal, daftar);
+            Penahanan tahanan = service.tahanKursi(jadwal, daftar);
+            app.tampilPembayaran(tahanan);
         } catch (KursiSudahDipesanException ex) {
             Dialogs.error("Kursi Tidak Tersedia", ex.getMessage());
             dipilih.remove(ex.getKodeKursi());
+            lInfo.setText(dipilih.isEmpty() ? "Belum ada kursi dipilih"
+                    : "Kursi dipilih: " + String.join(", ", dipilih));
             gambarDenah();
+        } catch (PemesananGagalException ex) {
+            Dialogs.error("Tidak Bisa Memesan", ex.getMessage());
+            kembaliKeJadwal();
         }
     }
 }
