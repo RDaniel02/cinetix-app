@@ -1,117 +1,266 @@
-# CineTix - Sistem Pemesanan Tiket Bioskop (Java + JavaFX)
+# CineTix
 
-## Panduan Cepat untuk Anggota Kelompok (pemula)
+**Sistem Pemesanan Tiket Bioskop Berbasis Desktop**
 
-Lakukan berurutan. Langkah 1 dan 2 cukup sekali per komputer.
+![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![JavaFX](https://img.shields.io/badge/JavaFX-21.0.2-blue)
+![Maven](https://img.shields.io/badge/Build-Maven-C71A36)
 
-**1. Pasang JDK 17 atau lebih baru**
-- Unduh dari https://adoptium.net (pilih versi 17 atau 21), lalu pasang.
-- Cek di terminal: `java -version` harus menampilkan angka 17 atau lebih.
+CineTix merupakan aplikasi desktop untuk menyimulasikan proses pemesanan tiket bioskop, mulai dari memilih film dan jadwal tayang hingga melakukan pembayaran dan menerima e-ticket. Aplikasi ini dikembangkan menggunakan Java dan JavaFX sebagai proyek akhir mata kuliah Pemrograman Berorientasi Objek (PBO).
 
-**2. Pasang Maven**
-- Unduh "Binary zip archive" dari https://maven.apache.org/download.cgi, ekstrak, lalu tambahkan folder `bin`-nya ke PATH
-  (panduan resmi: https://maven.apache.org/install.html).
-- Tutup dan buka lagi terminal, lalu cek: `mvn -version` harus menampilkan versi Maven dan Java 17+.
+CineTix menerapkan konsep OOP pada pengelolaan film, studio, tiket, dan transaksi, serta menggunakan penyimpanan lokal berbasis file teks tanpa memerlukan database eksternal.
 
-**3. Ambil proyek**
-- Clone repository lewat GitHub Desktop (File > Clone repository), atau ekstrak zip.
+## Fitur Utama
 
-**4. Jalankan**
-- Buka terminal **di folder yang berisi file `pom.xml`**
-  (di VS Code: menu Terminal > New Terminal setelah File > Open Folder).
-- Ketik: `mvn javafx:run`
-- Pertama kali butuh internet dan beberapa menit karena mengunduh JavaFX. Setelah itu jauh lebih cepat.
-- Jendela aplikasi CineTix akan terbuka. Untuk menutup, tutup jendelanya.
+- **Katalog film** — menampilkan poster, genre, durasi, dan rating film, dilengkapi pencarian judul dan filter genre.
+- **Jadwal tayang** — menyediakan pilihan tanggal selama tujuh hari, jam tayang, serta studio Regular, IMAX, dan Premiere.
+- **Reservasi kursi** — denah kursi interaktif, maksimal enam kursi per transaksi, dengan batas waktu reservasi dua menit.
+- **Paket tiket** — tiket biasa, tiket dengan snack, serta tiket dengan snack dan merchandise.
+- **Pembayaran** — simulasi pembayaran tunai, e-wallet, dan kartu, termasuk validasi nominal dan perhitungan uang kembalian.
+- **E-ticket dan riwayat** — menampilkan detail transaksi, kode booking, ekspor struk TXT, serta riwayat pemesanan yang dapat dicari.
+- **Keandalan transaksi** — validasi kursi, pencegahan double booking, sinkronisasi proses pembayaran, dan penyimpanan file dengan penggantian atomik.
 
-## Kebutuhan
-- JDK 17 atau lebih baru
-- Maven (cara termudah), atau IDE + JavaFX SDK 21
+## Alur Pemesanan
 
-## Cara menjalankan
-
-### Opsi 1: Maven (disarankan)
+```mermaid
+flowchart LR
+    A[Katalog film] --> B[Pilih jadwal]
+    B --> C[Pilih kursi]
+    C --> D[Checkout]
+    D --> E[Pembayaran]
+    E --> F[E-ticket]
 ```
+
+Pemesanan yang berhasil disimpan secara lokal dan dapat dilihat kembali melalui halaman riwayat transaksi.
+
+> **Catatan:** Seluruh pembayaran merupakan simulasi akademik. Gunakan nama, nomor HP, dan data pembayaran fiktif. Untuk metode kartu, gunakan nomor kartu demo `0000000000000001`.
+
+## Teknologi
+
+| Teknologi | Penggunaan |
+| --- | --- |
+| Java 17+ | Bahasa pemrograman dan logika aplikasi |
+| JavaFX 21.0.2 | Antarmuka desktop dan event handling |
+| CSS | Tema antarmuka Dark & Gold |
+| Maven | Manajemen dependency dan kompilasi |
+| Java I/O | Penyimpanan data dan ekspor struk |
+| jpackage | Pembuatan distribusi Windows dengan runtime Java bawaan |
+
+## Menjalankan Aplikasi
+
+### Opsi 1 — Melalui Source Code (Maven)
+
+**Prasyarat:**
+
+- [JDK 17 atau lebih baru](https://adoptium.net/) (JDK 21 merupakan pilihan yang sesuai).
+- [Apache Maven](https://maven.apache.org/download.cgi), dengan folder `bin` tersedia di PATH.
+- Git, jika mengambil proyek melalui repository.
+- Koneksi internet untuk mengunduh dependency pada build pertama.
+
+Periksa instalasi Java dan Maven:
+
+```bash
+java -version
+javac -version
+mvn -version
+```
+
+Clone repository, atau unduh dan ekstrak ZIP source code. Untuk repository private, pastikan akun GitHub memiliki akses.
+
+```bash
+git clone https://github.com/RDaniel02/cinetix-app.git
+cd cinetix-app
 mvn clean javafx:run
 ```
-Assertion sudah aktif (opsi `-ea` di pom.xml).
 
-### Opsi 2: IntelliJ / Eclipse / NetBeans tanpa Maven
-1. Unduh JavaFX SDK dari https://gluonhq.com/products/javafx/
-2. Tambahkan folder `lib` JavaFX ke library proyek
-3. Main class: `bioskop.Main`
-4. VM options:
-   `--module-path /path/ke/javafx-sdk/lib --add-modules javafx.controls -ea`
-5. Tandai `src/main/resources` sebagai Resources Root (agar style.css terbaca)
+Jalankan perintah Maven dari direktori yang berisi `pom.xml`. Assertion diaktifkan melalui opsi `-ea` pada konfigurasi Maven.
 
-## Data
-- `data/film.txt` dan `data/pemesanan.txt` dibuat otomatis di folder tempat program dijalankan
-- Struk tersimpan di folder `struk/`
+### Opsi 2 — Distribusi Windows
 
-## Peta materi
-| Materi | Lokasi |
-|---|---|
-| OOP Introduction | `model/*` |
-| Variables | `Film` (static, final, instance), variabel lokal di seluruh kode |
-| Inheritance | `Studio` -> `StudioRegular`/`StudioIMAX`/`StudioPremiere`; `Tiket` -> `TiketBiasa`/`TiketSnack`/`TiketSnackMerchandise` |
-| Encapsulation | atribut private + getter/setter bervalidasi (`Film`, `Pemesanan`) |
-| Polymorphism | overriding `hitungHarga()`, overloading `hitungTotal()`, `Pembayaran` |
-| Abstraction | abstract class `Studio`, `Tiket`; interface `Pembayaran` |
-| String | `Validator`, `StrukPrinter`, `Format`, `Pemesanan.toCsv()` |
-| Generics & Collections | `Repository<T>`, `List`, `Set`, `HashMap`, `Comparator` |
-| Exceptions & Assertions | paket `exception`, `try-catch-finally`, `assert` di `Tiket` dan `PemesananService` |
-| Java IO | `FileManager`, `StrukPrinter` |
-| Java GUI | paket `gui` (JavaFX) |
-| Multithreading | `KursiTimer`, `PembayaranThread`, `synchronized` di `Jadwal` dan `PemesananService` |
+Apabila paket aplikasi Windows sudah tersedia, ekstrak seluruh folder ke lokasi yang dapat ditulis, seperti Documents atau `D:\Projects`.
 
-## Alur dibaca untuk belajar
-`model` -> `tiket` -> `pembayaran` -> `exception` -> `util` -> `io` -> `service` -> `thread` -> `gui`
+| Distribusi | Cara menjalankan | Kebutuhan runtime |
+| --- | --- | --- |
+| Standalone app-image | Buka `CineTix.exe` | Runtime Java disertakan |
+| Portable JAR | Buka `CineTix.bat` | Java 17+ x64 terpasang |
 
-## Mengubah daftar film (tanpa GUI admin)
-Cadangkan data dan tutup aplikasi terlebih dahulu. Pada V2, format `film.txt` ialah `V2|UUID|judul|genre|durasi|rating`. Pertahankan UUID saat mengubah judul atau metadata. Untuk menambah film baru, buat UUID unik (PowerShell: `[guid]::NewGuid().ToString()`) dan satu baris V2. Judul dan UUID harus unik. Poster fallback lokal tersedia untuk film selain empat film asli. Jangan mengubah harga/jam ketika ada riwayat lama tanpa strategi kompatibilitas.
+Jangan memisahkan EXE atau JAR dari file pendampingnya. Aplikasi hasil distribusi dirancang untuk berjalan tanpa IDE dan Maven. Validasi runtime distribusi diperlukan sebelum paket dinyatakan siap dirilis.
 
-## Harga dan kapasitas
-Harga tiket ditentukan oleh studio (satu tempat saja, jadi tampilan jadwal dan total pembayaran selalu sama):
-| Studio | Harga | Kursi | Lokasi di kode |
-|---|---|---|---|
-| Regular | Rp35.000 | 6 x 10 = 60 | `model/StudioRegular.java` |
-| IMAX | Rp50.000 | 8 x 16 = 128 | `model/StudioIMAX.java` |
-| Premiere | Rp65.000 | 5 x 6 = 30 | `model/StudioPremiere.java` |
+### Opsi 3 — Melalui IDE tanpa Maven
 
-Paket tambahan (harga per tiket): snack Rp25.000, snack + merchandise Rp75.000.
-Ubah di `tiket/TiketSnack.java` dan `tiket/TiketSnackMerchandise.java`.
+1. Unduh [JavaFX SDK 21](https://gluonhq.com/products/javafx/) dan tambahkan folder `lib` ke library proyek.
+2. Gunakan `bioskop.Main` sebagai main class dan tandai `src/main/resources` sebagai resources root.
+3. Tambahkan VM options berikut, lalu sesuaikan lokasi SDK dengan komputer masing-masing.
 
-## Jadwal
-Tiap studio ada di ruangan berbeda, jadi boleh tayang di jam yang sama. Jam tayang per hari (per film):
-| Studio | Jam tayang |
-|---|---|
-| Regular (paling sering) | 10:00, 12:30, 15:00, 17:30, 20:00, 22:30 |
-| IMAX | 13:00, 16:30, 20:00 |
-| Premiere (paling jarang) | 14:00, 19:00 |
+```text
+--module-path "path/ke/javafx-sdk/lib" --add-modules javafx.controls -ea
+```
 
-Ubah jamnya lewat konstanta `JAM_REGULAR`, `JAM_IMAX`, dan `JAM_PREMIERE` di `service/PemesananService.java`
-(tambah atau kurangi isi array untuk mengubah frekuensi tayang).
-Catatan penyederhanaan: tiap film dianggap punya ruang studionya sendiri, jadi aplikasi tidak memeriksa bentrok antar film dalam satu ruangan.
+## Harga Tiket dan Jadwal
 
-Sprint 3 memakai jadwal hari lokal mesin hingga enam hari berikutnya. Jam yang sudah lewat ditolak di service. Sebelum menjalankan versi baru dengan data lama, cadangkan seluruh `data/`. Migrasi V1 otomatis, membuat `film.txt.v1.bak` dan `pemesanan.txt.v1.bak` bila diperlukan, kemudian mengganti masing-masing file secara atomik. Booking lama tanpa tanggal menjadi arsip dan tidak menahan kursi tanggal baru; kode booking dipertahankan. Jangan menghapus backup. Format lama tidak dapat dipakai oleh Sprint 2 setelah migrasi; gunakan salinan backup terpisah jika perlu rollback. Jika format rusak, konflik booking ditemukan, atau aplikasi kedua membuka direktori sama, startup ditolak.
+| Studio | Harga dasar | Kapasitas | Jam tayang |
+| --- | ---: | ---: | --- |
+| Regular | Rp35.000 | 60 (6 × 10) | 10:00, 12:30, 15:00, 17:30, 20:00, 22:30 |
+| IMAX | Rp50.000 | 128 (8 × 16) | 13:00, 16:30, 20:00 |
+| Premiere | Rp65.000 | 30 (5 × 6) | 14:00, 19:00 |
 
-## Masalah umum
-| Pesan / gejala | Penyebab dan solusi |
-|---|---|
-| `mvn is not recognized` / `command not found: mvn` | Maven belum terpasang atau belum ada di PATH. Ulangi langkah 2, lalu buka terminal baru. |
-| `java is not recognized` | JDK belum terpasang atau belum ada di PATH. Ulangi langkah 1. |
-| `JAVA_HOME is not defined correctly` | Atur variabel lingkungan `JAVA_HOME` ke folder JDK (contoh: `C:\Program Files\Eclipse Adoptium\jdk-17...`). |
-| `invalid target release: 17` atau `release version 17 not supported` | Versi JDK terlalu lama. Pasang JDK 17 atau lebih baru. |
-| `No POM in this directory` | Terminal dibuka di folder yang salah. Pindah ke folder yang berisi `pom.xml`. |
-| `JavaFX runtime components are missing` | Program dijalankan langsung dari tombol Run IDE tanpa pengaturan JavaFX. Jalankan lewat `mvn javafx:run`. |
-| Gagal mengunduh dependency | Cek koneksi internet, lalu ulangi perintahnya. |
-| Ingin data demo baru | Gunakan salinan proyek/direktori terpisah dengan data film bawaan; jangan menghapus data transaksi asli. |
+| Paket | Tambahan harga per tiket |
+| --- | ---: |
+| Tiket biasa | Rp0 |
+| Snack | Rp25.000 |
+| Snack + Merchandise | Rp75.000 |
 
-## Sprint 3 — core dan feature regression
-Jalankan `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-core-tests.ps1` (Windows) atau `bash tests/run-core-tests.sh` (Linux). Tidak memerlukan Maven/JavaFX; memakai direktori sementara. Suite meliputi 45 skenario: 32 regresi (R01 diperbarui dari 44 menjadi 308 slot teoritis), 13 fitur. Linux JDK 21: 45 PASS dengan dan tanpa assertion. Sprint 2 telah lulus 32/32, compile 39 file dan startup di Windows JDK 25.0.2/Maven 3.10.2. Sprint 3 belum dikompilasi penuh atau dijalankan di GUI Windows. Jalankan ulang tiga perintah pada bagian awal; panduan QA di docs paket.
+Harga akhir merupakan harga dasar studio ditambah biaya paket, dikalikan jumlah tiket. Jadwal tersedia mulai dari hari ini hingga enam hari berikutnya berdasarkan waktu lokal komputer. Jadwal yang sudah lewat tidak dapat dipesan.
 
-Pembayaran hanya simulasi. Gunakan nama, nomor HP dan kode kartu fiktif (0000000000000001). Jangan edit data ketika aplikasi berjalan. `data/.cinetix.lock` boleh tetap ada setelah keluar; lock OS otomatis dilepas, keberadaan file bukan tanda instance aktif. Jika hasil commit ambigu, jangan langsung mengulang pembayaran; tutup aplikasi dan periksa riwayat serta backup. Tidak ada jaminan terhadap listrik mati atau filesystem yang tidak mendukung atomic move.
+Untuk menyederhanakan simulasi, setiap film diasumsikan memiliki ruang studionya sendiri. Aplikasi belum menangani konflik jadwal antarfilm dalam ruang fisik yang sama.
 
-## Sprint 4 release candidate — Windows distribution
+## Struktur Proyek
 
-Source validation: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-core-tests.ps1`, then `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-distribution-paths.ps1`, `mvn clean compile`, `mvn javafx:run`.
-After closing the GUI, execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-windows.ps1`. It creates a new release folder under `dist/`, portable JAR/BAT and optionally jpackage app-image. Portable requires Java 17+ x64. App-image contains its own runtime if successfully built. Run and validate the complete folder before submission. This script has not been executed on Windows RC yet. Data is relative to packaged JAR/application root or dev working directory; backup old data before copying. Feature freeze, no changes to business rules.
+```text
+cinetix-app/
+├── src/main/
+│   ├── java/bioskop/
+│   │   ├── Main.java
+│   │   ├── model/          # Entitas film, studio, jadwal, kursi, reservasi
+│   │   ├── tiket/          # Jenis dan perhitungan harga tiket
+│   │   ├── pembayaran/     # Implementasi metode pembayaran
+│   │   ├── service/        # Logika bisnis pemesanan
+│   │   ├── io/             # Penyimpanan data dan ekspor struk
+│   │   ├── thread/         # Timer dan proses pembayaran
+│   │   ├── exception/      # Custom exceptions
+│   │   ├── util/           # Validasi, repository, format, lokasi data
+│   │   └── gui/            # Halaman dan navigasi JavaFX
+│   └── resources/          # CSS dan poster film
+├── data/                   # Katalog film dan data lokal
+├── tests/                  # Automated regression tests
+├── packaging/              # Script distribusi Windows
+├── pom.xml
+└── README.md
+```
+
+## Penerapan Konsep PBO
+
+| Konsep | Implementasi |
+| --- | --- |
+| Class & Object | `Film`, `Kursi`, `Pelanggan`, `Pemesanan` |
+| Variables | Variabel static, final, instance, dan lokal pada `Film` dan class lainnya |
+| Encapsulation | Atribut private, validasi setter `Film`, dan defensive copy `Pemesanan` |
+| Inheritance | `StudioRegular`, `StudioIMAX`, `StudioPremiere`; serta turunan `Tiket` |
+| Abstraction & Interface | Abstract class `Studio` dan `Tiket`, interface `Pembayaran` |
+| Polymorphism | Implementasi `hitungHarga()` dan berbagai metode pembayaran |
+| Overriding & Overloading | `hitungHarga()`, `hitungHarga(int)`, serta `hitungTotal()` |
+| String | Validasi input, pemformatan struk, dan serialisasi `toCsv()` |
+| Generics & Collections | `Repository<T>`, `List`, `Set`, `Map`, dan `Comparator` |
+| Exceptions & Assertions | Package `exception`, penanganan kegagalan I/O, serta `assert` |
+| Java I/O | `FileManager` dan `StrukPrinter` |
+| Java GUI | `MainApp` dan halaman JavaFX pada package `gui` |
+| Multithreading & Synchronization | `KursiTimer`, `PembayaranThread`, dan method `synchronized` |
+
+Urutan yang disarankan untuk mempelajari kode adalah `model` → `tiket` → `pembayaran` → `exception` → `util` → `io` → `service` → `thread` → `gui`.
+
+## Penyimpanan dan Konfigurasi Data
+
+CineTix menggunakan file teks UTF-8 dengan pemisah `|` untuk menyimpan data secara lokal.
+
+| File / folder | Isi |
+| --- | --- |
+| `data/film.txt` | Katalog film |
+| `data/pemesanan.txt` | Riwayat transaksi |
+| `struk/` | Struk transaksi hasil ekspor |
+
+Lokasi penyimpanan mengikuti direktori kerja pada mode development, direktori JAR pada mode portable, atau folder utama app-image. File yang diperlukan akan dibuat saat aplikasi membutuhkan data tersebut. Data transaksi dan hasil build lokal tidak disertakan dalam commit pengembangan.
+
+<details>
+<summary>Mengelola katalog, harga, dan jadwal</summary>
+
+Tutup aplikasi dan cadangkan folder `data/` sebelum mengedit file. Format katalog versi V2:
+
+```text
+V2|UUID|judul|genre|durasi|rating
+```
+
+Pertahankan UUID saat memperbarui metadata film. Untuk menambahkan film, gunakan judul dan UUID yang unik. UUID dapat dibuat menggunakan PowerShell:
+
+```powershell
+[guid]::NewGuid().ToString()
+```
+
+Poster bawaan tersedia sebagai fallback untuk film baru. Harga dan kapasitas studio didefinisikan pada turunan `Studio`, biaya paket pada `TiketSnack` dan `TiketSnackMerchandise`, serta jam tayang pada konstanta `JAM_REGULAR`, `JAM_IMAX`, dan `JAM_PREMIERE` di `PemesananService.java`. Jangan mengubah harga atau jam tayang jika terdapat riwayat transaksi lama tanpa strategi kompatibilitas.
+
+</details>
+
+<details>
+<summary>Migrasi data dan penanganan kegagalan</summary>
+
+Data V1 dimigrasikan otomatis ke V2. Aplikasi membuat backup `film.txt.v1.bak` dan `pemesanan.txt.v1.bak` bila diperlukan sebelum mengganti masing-masing file secara atomik. Pemesanan lama tanpa tanggal dipertahankan sebagai arsip dan tidak mengunci kursi untuk jadwal baru.
+
+Cadangkan seluruh folder `data/` sebelum menggunakan versi baru. Jangan membuka data V2 dengan versi lama; gunakan salinan backup terpisah apabila perlu rollback. Jangan mengedit data saat aplikasi berjalan.
+
+Data rusak, konflik pemesanan, atau penggunaan direktori data yang sama oleh instance kedua dapat menyebabkan startup ditolak. File `.cinetix.lock` dapat tetap ada setelah aplikasi ditutup; lock OS dilepas secara otomatis. Jika status penyimpanan transaksi tidak pasti, jangan langsung mengulang pembayaran. Tutup aplikasi dan periksa riwayat serta backup terlebih dahulu.
+
+Penggantian file secara atomik tidak menjamin ketahanan terhadap seluruh skenario kegagalan daya atau filesystem.
+
+</details>
+
+## Pengujian
+
+Jalankan test suite berikut dari direktori utama proyek. Pengujian menggunakan direktori sementara sehingga tidak perlu mengubah data transaksi lokal.
+
+**Windows**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-core-tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run-distribution-paths.ps1
+mvn clean compile
+```
+
+**Linux**
+
+```bash
+bash tests/run-core-tests.sh
+bash tests/run-distribution-paths.sh
+```
+
+### Hasil Validasi
+
+Hasil pengujian release candidate pada 30 November 2026:
+
+| Pengujian | Hasil |
+| --- | --- |
+| Core regression & functional tests | 45/45 lulus |
+| Distribution path tests | 4/4 lulus |
+| Total skenario otomatis | 49/49 lulus |
+| Kompilasi Maven (40 file Java) | BUILD SUCCESS |
+| JavaFX GUI dan transaksi tunai | Berhasil diuji pada Windows |
+| Pembuatan portable JAR dan Windows app-image | Berhasil dibuat |
+
+Pengujian otomatis di atas mencakup validasi input, perhitungan harga, reservasi, concurrency, migrasi data, pemulihan transaksi, serta penentuan lokasi penyimpanan. Pengujian source dari hasil clone repository juga berhasil pada Windows 11 x64 (JDK 25.0.2, Maven 3.10.2). Hasil path tests bukan pengganti pengujian runtime distribusi. Pengujian EXE/BAT hasil packaging dan clean-install pada komputer lain belum terkonfirmasi.
+
+## Build Distribusi Windows
+
+Gunakan Windows x64 dengan JDK lengkap dan Maven. Pastikan `jar` dan `jpackage` tersedia, lalu tutup aplikasi sebelum menjalankan perintah berikut:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-windows.ps1
+```
+
+Script membuat direktori rilis baru pada `dist/`, berisi portable JAR dan, jika jpackage berhasil, standalone app-image dengan runtime Java bawaan. Untuk menghasilkan portable saja, tambahkan parameter `-PortableOnly`.
+
+Uji aplikasi hasil build, termasuk transaksi, ekspor struk, dan penyimpanan setelah restart. Distribusikan seluruh folder aplikasi yang telah tervalidasi, bukan hanya EXE atau JAR.
+
+## Troubleshooting
+
+| Kendala | Solusi |
+| --- | --- |
+| `java`, `javac`, atau `jar` tidak dikenali | Pastikan JDK lengkap terpasang dan folder `bin` tersedia di PATH. |
+| `mvn` tidak dikenali | Tambahkan folder `bin` Maven ke PATH, lalu buka terminal baru. |
+| `JAVA_HOME is not defined correctly` | Atur `JAVA_HOME` ke direktori instalasi JDK. |
+| `invalid target release: 17` | Gunakan JDK 17 atau lebih baru. |
+| `No POM in this directory` | Jalankan Maven dari direktori yang berisi `pom.xml`. |
+| `JavaFX runtime components are missing` | Gunakan `mvn javafx:run` atau konfigurasikan JavaFX SDK pada IDE. |
+| Dependency gagal diunduh | Periksa koneksi internet, lalu ulangi build. |
+| Membutuhkan data demo baru | Gunakan salinan proyek atau distribusi terpisah dengan katalog bawaan. Jangan hapus data transaksi asli. |
+
+---
+
+CineTix dikembangkan sebagai proyek akhir mata kuliah Pemrograman Berorientasi Objek (PBO) 2026. Aplikasi ini ditujukan untuk pembelajaran dan demonstrasi, bukan untuk transaksi bioskop komersial.
