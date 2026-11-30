@@ -40,7 +40,7 @@ public class KursiView extends VBox {
         setAlignment(Pos.TOP_CENTER);
 
         Label judul = new Label("Pilih kursi");
-        Label detail = new Label(jadwal.getFilm().getJudul()+"  •  "+jadwal.getTanggal()+"  •  "+jadwal.getJam()+"  •  "+jadwal.getStudio().getNama());
+        Label detail = new Label(jadwal.getFilm().getJudul()+"  •  "+jadwal.getTanggal()+"  •  "+jadwal.getJam()+" – "+jadwal.getSelesai().toLocalTime()+(jadwal.getSelesai().toLocalDate().equals(jadwal.getTanggal())?"":" (+1 hari)")+"  •  "+jadwal.getStudio().getNama()+"  •  "+jadwal.getFilm().getRating());
         detail.setWrapText(true);
         judul.getStyleClass().add("judul-halaman");
 

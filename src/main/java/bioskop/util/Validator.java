@@ -36,9 +36,10 @@ public final class Validator {
     }
 
     public static String validasiHp(String hp) throws InputTidakValidException {
-        if (hp != null && (hp.contains("\r") || hp.contains("\n") || hp.contains("|")))
-            throw new InputTidakValidException("No. HP mengandung karakter terlarang.");
-        String bersih = (hp == null) ? "" : hp.trim();
+        if (hp == null || !hp.matches("[+0-9 -]+")) throw new InputTidakValidException("Format nomor HP tidak valid.");
+        String bersih = hp.replace(" ", "").replace("-", "");
+        if (bersih.startsWith("+62")) bersih = "0" + bersih.substring(3);
+        else if (bersih.startsWith("62")) bersih = "0" + bersih.substring(2);
         if (!bersih.matches("08\\d{8,11}")) {
             throw new InputTidakValidException("No. HP harus diawali 08 dan berisi 10-13 digit angka.");
         }
@@ -47,10 +48,45 @@ public final class Validator {
 
     public static String validasiKartu(String nomor) throws InputTidakValidException {
         String digit = (nomor == null) ? "" : nomor.replace(" ", "").replace("-", "");
-        if (!digit.matches("\\d{16}")) {
+        if (!digit.matches("[0-9]{16}")) {
             throw new InputTidakValidException("Nomor kartu harus 16 digit angka.");
         }
+        if (!luhnValid(digit)) throw new InputTidakValidException("Checksum kartu simulasi tidak valid.");
         return digit;
+    }
+
+    public static boolean luhnValid(String digit) {
+        if (digit == null || !digit.matches("[0-9]{16}") || digit.matches("([0-9])\\1{15}")) return false;
+        int total = 0;
+        for (int i = digit.length()-1; i >= 0; i--) {
+            int n = digit.charAt(i)-'0';
+            if ((digit.length()-1-i)%2 == 1) { n *= 2; if (n > 9) n -= 9; }
+            total += n;
+        }
+        return total % 10 == 0;
+    }
+
+    /** Validasi metadata rating dan nilai minimum untuk informasi pada layar. */
+    public static int usiaMinimum(String rating) {
+        if (rating == null) throw new IllegalArgumentException("Rating film wajib diisi.");
+        return switch (rating) {
+            case "SU" -> 0;
+            case "13+" -> 13;
+            case "17+" -> 17;
+            case "21+" -> 21;
+            default -> throw new IllegalArgumentException("Rating film harus SU, 13+, 17+, atau 21+.");
+        };
+    }
+
+    public static String validasiKodeBooking(String kode) throws InputTidakValidException {
+        String bersih = kode == null ? "" : kode.strip().toUpperCase(java.util.Locale.ROOT);
+        if (bersih.matches("BK[0-9]{4,10}")) {
+            try {
+                int nomor = Integer.parseInt(bersih.substring(2));
+                if (nomor > 0 && bersih.equals(String.format(java.util.Locale.ROOT,"BK%04d",nomor))) return bersih;
+            } catch (NumberFormatException ignored) { }
+        }
+        throw new InputTidakValidException("Format kode booking tidak valid (contoh BK0001).");
     }
 
     public static double parseNominal(String teks) throws InputTidakValidException {

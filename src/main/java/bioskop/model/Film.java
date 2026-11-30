@@ -40,6 +40,7 @@ public class Film {
     public String getGenre() { return genre; }
     public int getDurasi() { return durasi; }
     public String getRating() { return rating; }
+    public int getUsiaMinimum() { return bioskop.util.Validator.usiaMinimum(rating); }
 
     public void kunciData() { terkunci = true; }
     private void cekPerubahan() { if (terkunci) throw new IllegalStateException("Data film terdaftar tidak dapat diubah langsung."); }
@@ -63,15 +64,16 @@ public class Film {
 
     public void setDurasi(int durasi) {
         cekPerubahan();
-        if (durasi < DURASI_MINIMAL) {
-            throw new IllegalArgumentException("Durasi minimal " + DURASI_MINIMAL + " menit.");
+        if (durasi < DURASI_MINIMAL || durasi > 300) {
+            throw new IllegalArgumentException("Durasi harus 30–300 menit.");
         }
         this.durasi = durasi;
     }
 
     public void setRating(String rating) {
         cekPerubahan(); cekTeks(rating);
-        this.rating = (rating == null || rating.isEmpty()) ? "SU" : rating;
+        bioskop.util.Validator.usiaMinimum(rating);
+        this.rating = rating;
     }
 
     /** Format V2: V2|id|judul|genre|durasi|rating */

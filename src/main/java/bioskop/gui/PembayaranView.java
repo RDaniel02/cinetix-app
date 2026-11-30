@@ -53,6 +53,8 @@ public class PembayaranView extends VBox {
     private final Label lRincian = new Label();
     private final Label lFasilitas = new Label();
     private final Label lTimer = new Label();
+    private final Label lSaldo = new Label();
+    private final Label lWallet = new Label("Saldo e-wallet");
     private final Label lDana = new Label("Uang diterima (Rp)");
     private final Label lKartu = new Label("Kode kartu demo (16 digit)");
     private final Button btnBayar = new Button("Bayar");
@@ -74,7 +76,7 @@ public class PembayaranView extends VBox {
 
         Label judul = new Label("Checkout & pembayaran");
         judul.getStyleClass().add("judul-halaman");
-        Label ringkasan = new Label(jadwal.getFilm().getJudul() + " | " + jadwal.getTanggal()+" | "+jadwal.getJam() + " | "
+        Label ringkasan = new Label(jadwal.getFilm().getJudul() + " | " + jadwal.getTanggal()+" | "+jadwal.getJam()+" – "+jadwal.getSelesai().toLocalTime()+(jadwal.getSelesai().toLocalDate().equals(jadwal.getTanggal())?"":" (+1 hari)") + " | "
                 + jadwal.getStudio().getNama() + " | Kursi: " + String.join(", ", kursi));
         ringkasan.setWrapText(true); ringkasan.getStyleClass().add("panel");
         lTimer.getStyleClass().add("timer");
@@ -86,7 +88,9 @@ public class PembayaranView extends VBox {
         cMetode.setOnAction(e -> perbaruiMetode());
         fNama.setPromptText("Nama lengkap");
         fHp.setPromptText("08xxxxxxxxxx");
-        fKartu.setText("0000000000000001");
+        fKartu.setText("4111111111111111");
+        fHp.textProperty().addListener((o,a,b)->perbaruiKembalian());
+        lSaldo.setWrapText(true); lSaldo.getStyleClass().add("total");
         fKartu.setEditable(false);
         fDana.textProperty().addListener((o,a,b)->perbaruiKembalian());
         lFasilitas.setWrapText(true);
@@ -98,16 +102,24 @@ public class PembayaranView extends VBox {
         form.addRow(0, new Label("Nama"), fNama);
         form.addRow(1, new Label("No. HP"), fHp);
         form.addRow(2, new Label("Tambahan"), cJenis);
-        form.add(lFasilitas, 1, 6);
-        form.addRow(3, new Label("Metode bayar"), cMetode);
-        form.addRow(4, lDana, fDana);
-        form.addRow(5, lKartu, fKartu);
+        form.add(lFasilitas, 1, 3);
+        form.addRow(4, new Label("Metode bayar"), cMetode);
+        form.addRow(5, lDana, fDana);
+        form.addRow(6, lWallet, lSaldo);
+        form.addRow(7, lKartu, fKartu);
+        int min = jadwal.getFilm().getUsiaMinimum();
+        Label ratingNote = new Label(min == 0 ? "Klasifikasi SU — semua umur." :
+                "Klasifikasi " + jadwal.getFilm().getRating() + " — film ini diperuntukkan bagi penonton berusia " + min +
+                " tahun ke atas. Pastikan seluruh penonton memenuhi klasifikasi usia sebelum memasuki studio.");
+        ratingNote.setWrapText(true);
+        ratingNote.setMaxWidth(Double.MAX_VALUE);
+        ratingNote.getStyleClass().add("panel");
 
         btnBayar.getStyleClass().add("tombol-utama");
         btnBayar.setOnAction(e -> bayar());
         btnBatal.setOnAction(e -> batal());
 
-        VBox content = new VBox(12, new Label("Pembayaran simulasi — gunakan data fiktif."), ringkasan, lTimer, form, lRincian, lTotal, lKembalian);
+        VBox content = new VBox(12, new Label("Pembayaran simulasi — gunakan data fiktif."), ringkasan, lTimer, ratingNote, form, lRincian, lTotal, lKembalian);
         ScrollPane scroll = new ScrollPane(content); scroll.setFitToWidth(true); VBox.setVgrow(scroll, Priority.ALWAYS);
         getChildren().addAll(judul, scroll, new HBox(10, btnBayar, btnBatal));
         perbaruiTotal();
@@ -120,36 +132,51 @@ public class PembayaranView extends VBox {
         double total = service.hitungTotal(tiket, kursi.size());
         lTotal.setText("Total: " + Format.rupiah(total) + "  (" + kursi.size() + " tiket x "
                 + Format.rupiah(tiket.hitungHarga()) + ")");
+        lRincian.setWrapText(true);
+        lKembalian.setWrapText(true);
         lRincian.setText("Harga dasar: "+Format.rupiah(jadwal.getHargaTiket()*kursi.size())+"   |   Tambahan: "+Format.rupiah(total-jadwal.getHargaTiket()*kursi.size()));
         lFasilitas.setText(tiket.getDeskripsi());
         perbaruiKembalian(); // polymorphism: isi berbeda tiap paket
     }
 
+    private void tampilkan(javafx.scene.Node node, boolean visible) {
+        node.setVisible(visible); node.setManaged(visible);
+    }
+
     private void perbaruiMetode() {
         boolean kartu = "Kartu Kredit".equals(cMetode.getValue());
-        lKartu.setVisible(kartu);
-        fKartu.setVisible(kartu);
-        lDana.setVisible(!kartu);
-        fDana.setVisible(!kartu);
-        lKartu.setManaged(kartu); fKartu.setManaged(kartu); lDana.setManaged(!kartu); fDana.setManaged(!kartu);
+        boolean tunai = "Tunai".equals(cMetode.getValue());
+        boolean wallet = "E-Wallet".equals(cMetode.getValue());
+        tampilkan(lKartu,kartu); tampilkan(fKartu,kartu);
+        tampilkan(lDana,tunai); tampilkan(fDana,tunai);
+        tampilkan(lWallet,wallet); tampilkan(lSaldo,wallet);
         perbaruiKembalian();
-        lDana.setText("Tunai".equals(cMetode.getValue()) ? "Uang diterima (Rp)" : "Saldo e-wallet (Rp)");
     }
 
     private void perbaruiKembalian() {
         lKembalian.setText("");
-        if (!"Tunai".equals(cMetode.getValue()) || cJenis.getValue()==null) return;
-        try {
-            double sisa=Validator.parseNominal(fDana.getText())-service.hitungTotal(cJenis.getValue(),jadwal,kursi.size());
-            lKembalian.setText(sisa<0 ? "Dana kurang: "+Format.rupiah(-sisa) : "Kembalian: "+Format.rupiah(sisa));
-        } catch (InputTidakValidException e) { lKembalian.setText("Masukkan nominal tunai yang valid."); }
+        if (cJenis.getValue()==null) return;
+        double total = service.hitungTotal(cJenis.getValue(),jadwal,kursi.size());
+        if ("E-Wallet".equals(cMetode.getValue())) {
+            try {
+                long saldo = service.getSaldoWallet(fHp.getText());
+                lSaldo.setText(Format.rupiah(saldo));
+                lKembalian.setText(saldo < total ? "Saldo kurang: "+Format.rupiah(total-saldo) : "Saldo setelah bayar: "+Format.rupiah(saldo-total));
+            } catch (InputTidakValidException e) { lSaldo.setText("Masukkan nomor HP valid"); }
+            catch (IllegalStateException e) { lSaldo.setText("Tidak tersedia"); lKembalian.setText(e.getMessage()); }
+        } else if ("Tunai".equals(cMetode.getValue())) {
+            try {
+                double sisa=Validator.parseNominal(fDana.getText())-total;
+                lKembalian.setText(sisa<0 ? "Dana kurang: "+Format.rupiah(-sisa) : "Kembalian: "+Format.rupiah(sisa));
+            } catch (InputTidakValidException e) { lKembalian.setText("Masukkan nominal tunai yang valid."); }
+        } else { lKembalian.setText("Kartu uji tetap — bukan kartu bank sungguhan."); }
     }
 
     /** Polymorphism: variabel bertipe interface Pembayaran, isinya object berbeda-beda. */
     private Pembayaran buatPembayaran() throws InputTidakValidException {
         switch (cMetode.getValue()) {
             case "E-Wallet":
-                return new BayarEWallet(Validator.parseNominal(fDana.getText()));
+                return new BayarEWallet();
             case "Kartu Kredit":
                 return new BayarKartu(Validator.validasiKartu(fKartu.getText()));
             default:
@@ -237,6 +264,7 @@ public class PembayaranView extends VBox {
                     setSedangProses(false);
                     if (!aktif) return;
                     if (service.masihDitahan(reservasi)) {
+                        perbaruiKembalian();
                         mulaiTimer();
                         Dialogs.error("Pembayaran Gagal", galat.getMessage());
                     } else {

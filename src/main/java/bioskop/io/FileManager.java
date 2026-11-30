@@ -19,6 +19,8 @@ public class FileManager implements AutoCloseable {
     private final FileChannel lockChannel;
     private final FileLock lock;
     private boolean recovery;
+    private byte[] expectedState;
+    private boolean stateChecked;
     private boolean closed;
 
     public FileManager(Path folder) throws IOException {
@@ -63,12 +65,58 @@ public class FileManager implements AutoCloseable {
     public List<Film> bacaFilm() throws IOException { return baca("film.txt", Film::fromCsv); }
     public List<Pemesanan> bacaPemesanan() throws IOException { return baca("pemesanan.txt", Pemesanan::fromCsv); }
     public void simpanFilm(Collection<Film> daftar) throws IOException { simpan("film.txt", daftar.stream().map(Film::toCsv).toList()); }
-    public void simpanPemesanan(Collection<Pemesanan> daftar) throws IOException { simpan("pemesanan.txt", daftar.stream().map(Pemesanan::toCsv).toList()); }
+
+    public boolean stateAda() throws IOException {
+        expectedState=bacaBytes(folder.resolve("state-v3.txt")); stateChecked=true;
+        byte[] guard=bacaBytes(folder.resolve("state-v3.guard"));
+        if(guard!=null && (!Arrays.equals(guard,"CINETIX|3\n".getBytes(StandardCharsets.UTF_8)) || expectedState==null)) throw new IOException("State V3 hilang atau guard rusak; pulihkan data dari backup.");
+        return expectedState!=null;
+    }
+    public List<String> bacaState() throws IOException {
+        Path path=folder.resolve("state-v3.txt");
+        List<String> rows=Files.readAllLines(path,StandardCharsets.UTF_8);
+        if(!Arrays.equals(expectedState,bacaBytes(path)))throw new IOException("State berubah saat pembacaan.");
+        return rows;
+    }
+    public void pastikanGuard() throws IOException {
+        byte[] guard=bacaBytes(folder.resolve("state-v3.guard"));
+        if(guard==null) simpan("state-v3.guard",List.of("CINETIX|3"));
+        else if(!Arrays.equals(guard,"CINETIX|3\n".getBytes(StandardCharsets.UTF_8))) throw new IOException("Guard state rusak.");
+    }
+    public void simpanState(bioskop.model.TransactionState state) throws IOException {
+        Path path=folder.resolve("state-v3.txt");
+        try {
+            if(!stateChecked || !Arrays.equals(expectedState,bacaBytes(path)) || !state.legacyHash().equals(legacyHash()))
+                throw new IOException("State/legacy berubah di luar aplikasi; perlu rekonsiliasi.");
+        } catch(IOException e) { recovery=true; throw e; }
+        List<String> rows=StateCodec.encode(state);
+        simpan("state-v3.txt",rows);
+        expectedState=(String.join("\n",rows)+"\n").getBytes(StandardCharsets.UTF_8);
+    }
+    public void blokirRecovery() { recovery = true; }
+    public String legacyHash() throws IOException {
+        if (Files.exists(folder.resolve("dompet.txt"))) throw new IOException("Format dompet branch lain tidak didukung.");
+        byte[] bytes=bacaBytes(folder.resolve("pemesanan.txt"));
+        if(bytes==null)return "-";
+        try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch(java.security.NoSuchAlgorithmException e){throw new AssertionError(e);}
+    }
+    public void backupLegacy() throws IOException {
+        byte[] bytes=bacaBytes(folder.resolve("pemesanan.txt"));
+        // File sumber tetap dipertahankan, backup tidak ditimpa.
+        Path backup=folder.resolve("pemesanan.txt.v3.bak");
+        if(bytes==null) { if(Files.exists(backup))throw new IOException("File legacy hilang tetapi backup masih ada."); return; }
+        if(Files.exists(backup)) {if(!Arrays.equals(bytes,Files.readAllBytes(backup)))throw new IOException("Backup legacy berbeda.");return;}
+        try(FileChannel ch=FileChannel.open(backup,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)) {
+            ByteBuffer b=ByteBuffer.wrap(bytes);while(b.hasRemaining())ch.write(b);ch.force(true);
+        }
+    }
 
     public void migrasiJikaPerlu(String nama, List<String> rows) throws IOException {
+        if(!nama.equals("film.txt"))throw new IOException("Migrasi V2 hanya untuk katalog; booking legacy tidak boleh ditulis ulang.");
         Path target = folder.resolve(nama);
         byte[] lama = bacaBytes(target);
-        int jumlahField = nama.equals("film.txt") ? 6 : 15;
+        int jumlahField = 6;
         if (lama == null || Files.readAllLines(target, StandardCharsets.UTF_8).stream().filter(x -> !x.isBlank()).allMatch(x -> x.startsWith("V2|") && x.split("\\|",-1).length==jumlahField)) return;
         Path backup = folder.resolve(nama + ".v1.bak");
         if (Files.exists(backup) && !Arrays.equals(lama, Files.readAllBytes(backup))) throw new IOException("Backup V1 berbeda; periksa data sebelum migrasi.");

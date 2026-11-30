@@ -2,6 +2,7 @@ package bioskop.service;
 
 import bioskop.exception.*;
 import bioskop.io.FileManager;
+import bioskop.io.StateCodec;
 import bioskop.model.*;
 import bioskop.pembayaran.*;
 import bioskop.tiket.*;
@@ -29,6 +30,7 @@ public class PemesananService implements AutoCloseable {
     private final FileManager file;
     private final LongSupplier nanoTime;
     private final Clock clock;
+    private TransactionState state;
     private int urutan;
     private boolean closed;
 
@@ -61,17 +63,89 @@ public class PemesananService implements AutoCloseable {
             if (!judul.add(f.getJudul()) || !ids.add(f.getId())) throw new IOException("Judul atau ID film duplikat.");
             f.kunciData(); repoFilm.tambah(f);
         }
-        for (Pemesanan p : file.bacaPemesanan()) {
-            validasiRecord(p);
-            if (daftarPemesanan.putIfAbsent(p.getKode(), p) != null) throw new IOException("Kode booking duplikat.");
-            urutan = Math.max(urutan, Integer.parseInt(p.getKode().substring(2)));
-
+        String legacyHash=file.legacyHash();
+        boolean existing=file.stateAda();
+        if (existing) {
+            if(!ada) throw new IOException("Katalog hilang pada state V3.");
+            state=StateCodec.decode(file.bacaState(),kunci);
+            if(state.published().isEmpty())throw new IOException("Manifest V3 kosong; tidak ditimpa.");
+            if(!state.legacyHash().equals(legacyHash)) throw new IOException("File legacy berubah setelah migrasi.");
+            Map<String,String> old=new HashMap<>(), archives=new HashMap<>();
+            for(Pemesanan p:file.bacaPemesanan())if(old.putIfAbsent(p.getKode(),p.toCsv())!=null)throw new IOException("Legacy duplikat.");
+            state.bookings().forEach((code,p)->{if(!state.showIds().containsKey(code))archives.put(code,p.toCsv());});
+            if(!old.equals(archives))throw new IOException("Arsip V3 tidak cocok dengan legacy.");
+        } else {
+            for (Pemesanan p : file.bacaPemesanan()) {
+                validasiRecord(p);
+                if(p.getTanggal()!=null && !p.getTanggal().isBefore(LocalDate.now(clock))) throw new IOException("Booking V2 hari ini/mendatang perlu rekonsiliasi; gunakan direktori demo baru.");
+                if(daftarPemesanan.putIfAbsent(p.getKode(),p)!=null) throw new IOException("Kode booking duplikat.");
+            }
+            state=new TransactionState(legacyHash,Set.of(),List.of(),daftarPemesanan,Map.of(),Map.of());
         }
-        // Seed hanya jika seluruh data lama berhasil dibaca.
+        validasiState(state);
+        for(Jadwal j:state.shows()) if(!j.getTanggal().isBefore(LocalDate.now(clock)) && !ids.contains(j.getFilm().getId())) throw new IOException("Film penayangan aktif hilang dari katalog; perlu rekonsiliasi.");
+        // Katalog terpisah; migrasi UUID selesai sebelum manifest diterbitkan.
+        file.backupLegacy();
         if (!ada) file.simpanFilm(films);
         else file.migrasiJikaPerlu("film.txt", films.stream().map(Film::toCsv).toList());
-        file.migrasiJikaPerlu("pemesanan.txt", getRiwayat().stream().map(Pemesanan::toCsv).toList());
+        daftarPemesanan.clear(); daftarPemesanan.putAll(state.bookings());
+        for(Pemesanan p:daftarPemesanan.values()) urutan=Math.max(urutan,Integer.parseInt(p.getKode().substring(2)));
+        daftarJadwal.addAll(state.shows());
+        for(var e:state.showIds().entrySet()) {
+            Jadwal j=daftarJadwal.stream().filter(x->x.getId().equals(e.getValue())).findFirst().orElseThrow();
+            j.tandaiTerpesan(kunci,daftarPemesanan.get(e.getKey()).getKursi());
+        }
         perbaruiJadwal();
+        file.pastikanGuard();
+    }
+    private void validasiState(TransactionState calon) throws IOException {
+        try {
+            JadwalPlanner.validate(calon.shows());
+            Map<String,Jadwal> shows=new HashMap<>();
+            for(Jadwal j:calon.shows()) {
+                if(!calon.published().contains(j.getTanggal()) || j.getMulai().getSecond()!=0 || j.getMulai().getNano()!=0 || j.getMulai().getMinute()%5!=0 || j.getMulai().toLocalTime().isAfter(LocalTime.of(22,30))) throw new IllegalArgumentException("Manifest tidak valid.");
+                shows.put(j.getId(),j);
+            }
+            // Validasi setiap hari dan ruangan memiliki rangkaian slot lengkap sesuai snapshot.
+            List<Studio> rooms=JadwalPlanner.rooms(); LocalTime[] opens={LocalTime.of(10,0),LocalTime.of(10,30),LocalTime.NOON,LocalTime.of(13,0)};
+            for(LocalDate day:calon.published()) for(int i=0;i<rooms.size();i++) {
+                String roomId=rooms.get(i).getId();
+                List<Jadwal> slots=calon.shows().stream().filter(j->j.getTanggal().equals(day)&&j.getStudio().getId().equals(roomId)).sorted(Comparator.comparing(Jadwal::getMulai)).toList();
+                LocalDateTime next=day.atTime(opens[i]);
+                for(Jadwal j:slots) { if(!j.getMulai().equals(next))throw new IllegalArgumentException("Slot manifest hilang/bergeser."); next=j.getSiap().plusMinutes((5-j.getSiap().getMinute()%5)%5); }
+                if(!next.isAfter(day.atTime(22,30)))throw new IllegalArgumentException("Manifest tidak lengkap.");
+            }
+            Map<String,Set<String>> used=new HashMap<>(); Map<String,Long> expected=new HashMap<>();
+            Map<String,Set<String>> archived=new HashMap<>();
+            for(Pemesanan p:calon.bookings().values()) {
+                String id=calon.showIds().get(p.getKode());
+                if(id==null) {
+                    validasiRecord(p);
+                    String oldKey=(p.getTanggal()==null?p.getJudulFilm():p.getFilmId()+"@"+p.getTanggal())+"|"+p.getNamaStudio()+"|"+p.getJam();
+                    Set<String> seats=archived.computeIfAbsent(oldKey,x->new HashSet<>());
+                    for(String seat:p.getKursi())if(!seats.add(seat))throw new IllegalArgumentException("Arsip kursi ganda.");
+                    continue;
+                }
+                Jadwal j=shows.get(id);
+                if(j==null || !Objects.equals(p.getFilmId(),j.getFilm().getId()) || !Objects.equals(p.getTanggal(),j.getTanggal()) || !p.getJam().equals(j.getJam()) || !p.getNamaStudio().equals(j.getStudio().getNama()) || !p.getJudulFilm().equals(j.getFilm().getJudul()))throw new IllegalArgumentException("Booking tidak cocok dengan snapshot.");
+                validasiUmum(p,j);
+                if(!p.getNoHp().equals(Validator.validasiHp(p.getNoHp())) || !p.getNamaPelanggan().equals(Validator.validasiNama(p.getNamaPelanggan())))throw new IllegalArgumentException("Identitas tidak kanonik.");
+                Set<String> seats=used.computeIfAbsent(id,x->new HashSet<>());
+                for(String seat:p.getKursi())if(!seats.add(seat))throw new IllegalArgumentException("Kursi ganda.");
+                if(p.getMetode().equals("E-Wallet"))expected.merge(p.getNoHp(),-(long)p.getTotal(),Math::addExact);
+            }
+            expected.replaceAll((hp,debit)->TransactionState.INITIAL_BALANCE+debit);
+            if(!expected.equals(calon.wallets()) || expected.values().stream().anyMatch(v->v<0 || v>TransactionState.INITIAL_BALANCE))throw new IllegalArgumentException("Saldo tidak konsisten dengan booking.");
+        } catch(Exception e){throw new IOException("State transaksi tidak konsisten.",e);}
+    }
+    private void validasiUmum(Pemesanan p,Jadwal j) throws Exception {
+        if (!p.getKode().matches("BK[0-9]{4,10}") || Integer.parseInt(p.getKode().substring(2)) <= 0 || !p.getKode().equals(String.format(Locale.ROOT,"BK%04d",Integer.parseInt(p.getKode().substring(2))))) throw new IllegalArgumentException();
+        Validator.validasiNama(p.getNamaPelanggan()); Validator.validasiHp(p.getNoHp()); Validator.validasiTeks(p.getJudulFilm(),"Film");
+        cekKursi(j,p.getKursi()); Validator.cekNominal(p.getTotal());
+        if(p.getTotal()!=hitungTotal(p.getJenisTiket(),j,p.getKursi().size()) || !List.of("Tunai","E-Wallet","Kartu Kredit").contains(p.getMetode()))throw new IllegalArgumentException();
+        LocalDateTime.parse(p.getWaktu(),WAKTU);
+        if(p.getDiterima()!=null) {Validator.cekNominal(p.getDiterima());if(!p.getMetode().equals("Tunai")||p.getDiterima()<p.getTotal())throw new IllegalArgumentException();}
+        else if(p.getTanggal()!=null && p.getMetode().equals("Tunai"))throw new IllegalArgumentException();
     }
     private void validasiRecord(Pemesanan p) throws IOException {
         try {
@@ -97,33 +171,24 @@ public class PemesananService implements AutoCloseable {
                 Validator.cekNominal(p.getDiterima());
                 if (!p.getMetode().equals("Tunai") || p.getDiterima()<p.getTotal()) throw new IllegalArgumentException();
             } else if (p.getTanggal()!=null && p.getMetode().equals("Tunai")) throw new IllegalArgumentException();
-            // Konflik juga diperiksa untuk film yang sudah tidak ada di katalog.
-            for (Pemesanan lama : daftarPemesanan.values()) {
-                if ((p.getTanggal()==null ? lama.getTanggal()==null && lama.getJudulFilm().equals(p.getJudulFilm()) : p.getTanggal().equals(lama.getTanggal()) && p.getFilmId().equals(lama.getFilmId())) && lama.getJam().equals(p.getJam()) && lama.getNamaStudio().equals(p.getNamaStudio()) && !Collections.disjoint(lama.getKursi(),p.getKursi())) throw new IllegalArgumentException();
-            }
         } catch (Exception e) { throw new IOException("Record booking tidak valid atau konflik.", e); }
     }
-    private void perbaruiJadwal() {
-        LocalDate hari = LocalDate.now(clock);
-        for (Film f : getDaftarFilm()) for (int i=0;i<7;i++) {
-            LocalDate tanggal = hari.plusDays(i);
-            if (daftarJadwal.stream().noneMatch(j -> j.getFilm()==f && j.getTanggal().equals(tanggal))) buatJadwal(f,tanggal);
-        }
-        daftarJadwal.removeIf(j -> j.getTanggal().isBefore(hari) && ditahan.values().stream().noneMatch(r -> r.getJadwal()==j));
-    }
-    private void tambahJadwal(Jadwal j) {
-        daftarJadwal.add(j);
-        for (Pemesanan p : daftarPemesanan.values()) if (j.getFilm().getId().equals(p.getFilmId()) && j.getTanggal().equals(p.getTanggal()) && j.getJam().equals(p.getJam()) && j.getStudio().getNama().equals(p.getNamaStudio())) j.tandaiTerpesan(kunci,p.getKursi());
-    }
-    private void buatJadwal(Film film, LocalDate tanggal) {
-        for (String jam : JAM_REGULAR) tambahJadwal(new Jadwal(film,new StudioRegular("Studio Regular"),jam,tanggal,kunci));
-        for (String jam : JAM_IMAX) tambahJadwal(new Jadwal(film,new StudioIMAX("Studio IMAX"),jam,tanggal,kunci));
-        for (String jam : JAM_PREMIERE) tambahJadwal(new Jadwal(film,new StudioPremiere("Studio Premiere"),jam,tanggal,kunci));
+    private void perbaruiJadwal() throws IOException {
+        LocalDate today=LocalDate.now(clock);
+        Set<LocalDate> days=new HashSet<>(state.published()); List<Jadwal> shows=new ArrayList<>(state.shows());
+        List<Jadwal> added=new ArrayList<>();
+        for(int i=0;i<7;i++) {LocalDate day=today.plusDays(i);if(days.add(day))added.addAll(JadwalPlanner.plan(day,getDaftarFilm(),kunci));}
+        if(added.isEmpty())return;
+        shows.addAll(added);
+        TransactionState candidate=new TransactionState(state.legacyHash(),days,shows,state.bookings(),state.showIds(),state.wallets());
+        validasiState(candidate); file.simpanState(candidate); state=candidate; daftarJadwal.addAll(added);
     }
     public List<Film> getDaftarFilm() { return List.copyOf(repoFilm.urutkan(Comparator.comparing(Film::getJudul))); }
     public synchronized List<Jadwal> getJadwal(Film film) {
-        bersihkanExpired(); perbaruiJadwal();
-        return daftarJadwal.stream().filter(j -> j.getFilm()==film && jadwalAktif(j)).sorted(Comparator.comparing(Jadwal::getTanggal).thenComparing(Jadwal::getJam).thenComparing(j->j.getStudio().getNama())).toList();
+        cekAktif(); bersihkanExpired();
+        try { perbaruiJadwal(); } catch(IOException e) { throw new java.io.UncheckedIOException(e); }
+        if(film==null || !getDaftarFilm().contains(film))return List.of();
+        return daftarJadwal.stream().filter(j -> j.getFilm().getId().equals(film.getId()) && jadwalAktif(j)).sorted(Comparator.comparing(Jadwal::getTanggal).thenComparing(Jadwal::getJam).thenComparing(j->j.getStudio().getNama())).toList();
     }
     public List<LocalDate> getTanggalTayang() {
         LocalDate hari = LocalDate.now(clock);
@@ -134,7 +199,7 @@ public class PemesananService implements AutoCloseable {
         String q = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
         return getDaftarFilm().stream().filter(f -> f.getJudul().toLowerCase(Locale.ROOT).contains(q) && (genre==null || genre.isBlank() || genre.equals(f.getGenre()))).toList();
     }
-    private boolean jadwalAktif(Jadwal j) { return j.getMulai().isAfter(LocalDateTime.now(clock)) && !j.getTanggal().isAfter(LocalDate.now(clock).plusDays(6)); }
+    private boolean jadwalAktif(Jadwal j) { return !j.getTanggal().isBefore(LocalDate.now(clock)) && j.getMulai().isAfter(LocalDateTime.now(clock)) && !j.getTanggal().isAfter(LocalDate.now(clock).plusDays(6)); }
     public Tiket buatTiket(String paket, Jadwal jadwal) {
         if (paket == null || jadwal == null) throw new IllegalArgumentException("Paket atau jadwal tidak valid.");
         double harga = jadwal.getStudio().getHargaTiket();
@@ -188,12 +253,19 @@ public class PemesananService implements AutoCloseable {
         private final Pembayaran pembayaran;
         private Attempt(Reservasi r,String paket,Pelanggan pelanggan,Pembayaran pembayaran) { this.r=r; this.paket=paket; this.pelanggan=pelanggan; this.pembayaran=pembayaran; }
     }
+    public synchronized long getSaldoWallet(String hp) throws InputTidakValidException {
+        cekAktif(); return state.wallets().getOrDefault(Validator.validasiHp(hp),TransactionState.INITIAL_BALANCE);
+    }
+    /** Klasifikasi usia bersifat informasi; pemeriksaan penonton dilakukan di studio. */
     public synchronized Attempt mulaiPembayaran(Reservasi r,String paket,Pelanggan p,Pembayaran bayar) throws InputTidakValidException {
         cekAktif(); bersihkanExpired();
         if (r==null || ditahan.get(r.getToken())!=r || diproses.containsKey(r.getToken())) throw new IllegalStateException("Reservasi tidak aktif.");
         if (p==null || bayar==null || !Set.of(BayarTunai.class,BayarEWallet.class,BayarKartu.class).contains(bayar.getClass())) throw new IllegalArgumentException("Data pembayaran tidak valid.");
         Pelanggan bersih = new Pelanggan(Validator.validasiNama(p.getNama()),Validator.validasiHp(p.getNoHp()));
         hitungTotal(paket,r.getJadwal(),r.getKursi().size());
+        // BayarKartu hanya dapat dibuat dengan checksum valid; exact-class guard di atas
+        // menolak implementasi pembayaran lain. Rating snapshot tetap harus valid.
+        Validator.usiaMinimum(r.getJadwal().getFilm().getRating());
         Attempt a=new Attempt(r,paket,bersih,bayar); diproses.put(r.getToken(),a); return a;
     }
     public synchronized void batalkanAttempt(Attempt a) {
@@ -208,15 +280,23 @@ public class PemesananService implements AutoCloseable {
             double total=hitungTotal(a.paket,j,r.getKursi().size()); assert total>0;
             synchronized(a.pembayaran) {
                 BayarEWallet wallet=a.pembayaran instanceof BayarEWallet w?w:null;
-                if (wallet!=null) wallet.cekSaldo(total); else a.pembayaran.bayar(total);
+                long saldo=state.wallets().getOrDefault(a.pelanggan.getNoHp(),TransactionState.INITIAL_BALANCE);
+                long saldoBaru=saldo;
+                if(wallet!=null) saldoBaru=wallet.saldoSetelahBayar(saldo,total);
+                else a.pembayaran.bayar(total);
                 int berikut=Math.addExact(urutan,1);
                 String kode=String.format(Locale.ROOT,"BK%04d",berikut);
                 if (daftarPemesanan.containsKey(kode)) throw new IllegalStateException("Kode booking ganda.");
                 Pemesanan p=new Pemesanan(kode,a.pelanggan.getNama(),a.pelanggan.getNoHp(),j.getFilm().getJudul(),j.getJam(),j.getStudio().getNama(),r.getKursi(),a.paket,total,a.pembayaran.getNama(),LocalDateTime.now(clock).format(WAKTU),j.getFilm().getId(),j.getTanggal(),a.pembayaran instanceof BayarTunai t ? (long)t.getUangDiterima() : null);
-                List<Pemesanan> calon=new ArrayList<>(daftarPemesanan.values()); calon.add(p); calon.sort(Comparator.comparing(Pemesanan::getKode));
-                file.simpanPemesanan(calon);
-                if (wallet!=null) wallet.bayar(total); // saldo terkunci dan sudah divalidasi
-                j.konfirmasiPesan(kunci,r.getKursi()); daftarPemesanan.put(kode,p); urutan=berikut;
+                Map<String,Pemesanan> calon=new HashMap<>(state.bookings()); calon.put(kode,p);
+                Map<String,String> ids=new HashMap<>(state.showIds()); ids.put(kode,j.getId());
+                Map<String,Long> balances=new HashMap<>(state.wallets());
+                if(wallet!=null) balances.put(a.pelanggan.getNoHp(),saldoBaru);
+                TransactionState candidate=new TransactionState(state.legacyHash(),state.published(),state.shows(),calon,ids,balances);
+                validasiState(candidate); file.simpanState(candidate);
+                try {
+                    j.konfirmasiPesan(kunci,r.getKursi()); state=candidate; daftarPemesanan.put(kode,p); urutan=berikut;
+                } catch(RuntimeException e) { file.blokirRecovery(); throw new IOException("State tersimpan; perlu restart untuk rekonsiliasi.",e); }
                 diproses.remove(r.getToken()); ditahan.remove(r.getToken()); return p;
             }
         } catch (SaldoTidakCukupException e) {
@@ -224,6 +304,20 @@ public class PemesananService implements AutoCloseable {
         } catch (IOException | RuntimeException e) {
             batalkanAttempt(a); throw e;
         }
+    }
+    public synchronized Optional<Pemesanan> cekPesanan(String kode, String hp) throws InputTidakValidException {
+        cekAktif();
+        String canonical = Validator.validasiKodeBooking(kode);
+        String phone = Validator.validasiHp(hp);
+        Pemesanan p = daftarPemesanan.get(canonical);
+        if (p == null || !phone.equals(Validator.validasiHp(p.getNoHp()))) return Optional.empty();
+        return Optional.of(p);
+    }
+    /** Waktu selesai berasal dari snapshot V3, bukan durasi katalog saat ini. */
+    public synchronized Optional<LocalDateTime> getSelesaiPesanan(Pemesanan p) {
+        if (p == null || daftarPemesanan.get(p.getKode()) != p) return Optional.empty();
+        String id = state.showIds().get(p.getKode());
+        return state.shows().stream().filter(j -> j.getId().equals(id)).map(Jadwal::getSelesai).findFirst();
     }
     public synchronized List<Pemesanan> getRiwayat() {
         return daftarPemesanan.values().stream().sorted(Comparator.comparing(Pemesanan::getWaktu).thenComparing(Pemesanan::getKode).reversed()).toList();

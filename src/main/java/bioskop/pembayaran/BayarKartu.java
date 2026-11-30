@@ -8,9 +8,13 @@ public class BayarKartu implements Pembayaran {
     private final String nomorKartu;
 
     public BayarKartu(String nomorKartu) {
-        if (nomorKartu == null || !nomorKartu.matches("[0-9]{16}"))
-            throw new IllegalArgumentException("Kode kartu simulasi harus 16 digit.");
-        this.nomorKartu = nomorKartu.substring(12);
+        // Constructor juga menjaga invariant ketika pembayaran dibuat tanpa GUI.
+        try {
+            String digit = bioskop.util.Validator.validasiKartu(nomorKartu);
+            this.nomorKartu = digit.substring(12);
+        } catch (bioskop.exception.InputTidakValidException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     @Override

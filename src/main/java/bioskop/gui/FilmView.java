@@ -18,7 +18,7 @@ public class FilmView extends VBox {
 
     public FilmView(MainApp app, PemesananService service) {
         setSpacing(10); setPadding(new Insets(16));
-        Label eyebrow = new Label("CINETIX  /  CINEMA BOOKING"); eyebrow.getStyleClass().add("eyebrow");
+        Label eyebrow = new Label("CINETIX  /  PEMESANAN TIKET"); eyebrow.getStyleClass().add("eyebrow");
         Label heading = new Label("Cerita besar. Kursi terbaik."); heading.getStyleClass().add("hero-title");
         Label desc = new Label("Pilih film favoritmu, tentukan jadwal, dan pesan kursi dalam satu aplikasi.");
         VBox hero = new VBox(4, eyebrow, heading, desc); hero.getStyleClass().addAll("hero", "hero-compact"); desc.setWrapText(true);
@@ -31,7 +31,9 @@ public class FilmView extends VBox {
         cards.setAlignment(Pos.TOP_LEFT);
         ScrollPane scroll = new ScrollPane(cards); scroll.setFitToWidth(true); scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); VBox.setVgrow(scroll,Priority.ALWAYS);
         Button history = new Button("Riwayat transaksi"); history.setOnAction(e -> app.tampilRiwayat());
-        getChildren().addAll(hero,title,filters,scroll,history);
+        Button lookup = new Button("Cek pesanan"); lookup.getStyleClass().add("tombol-utama");
+        lookup.setOnAction(e -> app.tampilCekPesanan());
+        getChildren().addAll(hero,title,filters,scroll,new HBox(10,lookup,history));
         Runnable refresh = () -> {
             cards.getChildren().clear();
             var films = service.cariFilm(search.getText(), "Semua genre".equals(genre.getValue()) ? null : genre.getValue());
@@ -52,7 +54,7 @@ public class FilmView extends VBox {
         ImageView image = new ImageView(new Image(getClass().getResourceAsStream("/posters/"+file+".png")));
         image.setFitWidth(132); image.setFitHeight(165); image.setPreserveRatio(true);
         Label title = new Label(f.getJudul()); title.setWrapText(true); title.setMinHeight(40); title.setMaxWidth(Double.MAX_VALUE); title.getStyleClass().add("card-title");
-        Label info = new Label(f.getGenre()+"  •  "+f.getRating()+"\n"+f.getDurasi()+" menit"); info.getStyleClass().add("muted");
+        Label info = new Label(f.getGenre()+"  •  Rating "+f.getRating()+"\n"+f.getDurasi()+" menit"); info.getStyleClass().add("muted"); info.setWrapText(true);
         Button pick = new Button("Pilih jadwal"); pick.getStyleClass().add("tombol-utama"); pick.setMaxWidth(Double.MAX_VALUE); pick.setOnAction(e->app.tampilJadwal(f));
         VBox card = new VBox(6,image,title,info,pick); card.setAlignment(Pos.TOP_CENTER); card.getStyleClass().add("movie-card"); card.setMinWidth(190); card.setPrefWidth(190); card.setMaxWidth(190); return card;
     }

@@ -9,6 +9,10 @@ Versi portable ini membutuhkan Java 17+ x64 terpasang; tidak membutuhkan Maven a
 Jangan memindahkan satu EXE/JAR sendirian: seluruh file pendamping diperlukan.
 
 Folder data/ dan struk/ dibuat otomatis pada startup/ekspor. Aplikasi menyimpan transaksi secara lokal.
-Data lama dapat disalin dari versi terdahulu ketika kedua aplikasi sudah ditutup; backup dulu.
+State V3 menyimpan jadwal, booking, dan wallet. Cadangkan seluruh folder data saat aplikasi tertutup.
+V1/V2 lampau diarsipkan; V2 hari ini/mendatang perlu rekonsiliasi, tidak diimpor otomatis.
+Jangan menggunakan EXE versi lama terhadap data V3; gunakan direktori demo baru.
 Untuk pengumpulan gunakan data demo atau katalog bersih, bukan informasi pelanggan asli.
 Pembayaran hanya simulasi; jangan memasukkan data kartu atau pelanggan asli.
+Nomor kartu demo tetap 4111111111111111. Klasifikasi usia ditampilkan tanpa meminta usia atau tanggal lahir penonton. Pemeriksaan masuk studio berada di luar cakupan aplikasi.
+Cek Pesanan membutuhkan kode booking dan nomor HP yang cocok; bukan autentikasi.

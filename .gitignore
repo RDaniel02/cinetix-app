@@ -19,11 +19,10 @@ nbproject/
 data/.cinetix.lock
 data/.cinetix-*.tmp
 
-# Local build and application data
-target/
-dist/
-struk/
-data/pemesanan.txt
-data/*.v1.bak
-data/*.lock
+# State V3 dan hasil distribusi lokal
+/data/state-v3.txt
+/data/state-v3.guard
+/data/*.bak
+/data/dompet.txt
+/dist/
 *.class

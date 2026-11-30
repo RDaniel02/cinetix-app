@@ -7,15 +7,22 @@ package bioskop.model;
  */
 public abstract class Studio {
     private final String nama;
+    private final String id;
     private final int baris;
     private final int kolom;
 
     protected Studio(String nama, int baris, int kolom) {
+        this(nama, nama, baris, kolom);
+    }
+
+    protected Studio(String id, String nama, int baris, int kolom) {
+        this.id = id;
         this.nama = nama;
         this.baris = baris;
         this.kolom = kolom;
     }
 
+    public String getId() { return id; }
     public String getNama() { return nama; }
     public int getBaris() { return baris; }
     public int getKolom() { return kolom; }

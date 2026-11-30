@@ -42,8 +42,10 @@ public class Jadwal {
     public Film getFilm() { return film; }
     public Studio getStudio() { return studio; }
     public java.time.LocalDate getTanggal() { return tanggal; }
-    public String getId() { return film.getId() + "|" + tanggal + "|" + studio.getTipe() + "|" + jam; }
+    public String getId() { return studio.getId() + "@" + getMulai(); }
     public java.time.LocalDateTime getMulai() { return tanggal.atTime(java.time.LocalTime.parse(jam)); }
+    public java.time.LocalDateTime getSelesai() { return getMulai().plusMinutes(film.getDurasi()); }
+    public java.time.LocalDateTime getSiap() { return getSelesai().plusMinutes(20); }
     public String getJam() { return jam; }
     public double getHargaTiket() { return studio.getHargaTiket(); }
 
@@ -57,6 +59,10 @@ public class Jadwal {
 
     public synchronized boolean isTersedia(String kode) {
         return kodeValid(kode) && !isTerpesan(kode) && !isDitahan(kode);
+    }
+
+    public synchronized int getJumlahTersedia() {
+        return studio.getKapasitas()-kursiTerpesan.size()-kursiDitahan.size();
     }
 
     public synchronized int getJumlahTerpesan() {

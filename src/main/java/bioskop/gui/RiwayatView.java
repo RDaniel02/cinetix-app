@@ -14,7 +14,7 @@ public class RiwayatView extends VBox {
     public RiwayatView(MainApp app, PemesananService service) {
         setSpacing(14); setPadding(new Insets(24));
         Label title = new Label("Riwayat transaksi"); title.getStyleClass().add("judul-halaman");
-        Label desc = new Label("Seluruh transaksi lokal, termasuk arsip lama tanpa tanggal tayang.");
+        Label desc = new Label("Seluruh transaksi lokal, termasuk arsip V1/V2. Riwayat ini tidak dibatasi autentikasi."); desc.setWrapText(true);
         TextField search = new TextField(); search.setPromptText("Cari kode booking atau judul film...");
         TableView<Pemesanan> table = new TableView<>();
         table.getColumns().add(kolom("Kode",85,Pemesanan::getKode));

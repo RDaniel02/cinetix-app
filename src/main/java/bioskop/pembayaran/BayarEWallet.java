@@ -1,35 +1,28 @@
 package bioskop.pembayaran;
 
 import bioskop.exception.SaldoTidakCukupException;
+import bioskop.model.TransactionState;
+import bioskop.util.Validator;
 
-/** [MATERI: POLYMORPHISM] Pembayaran e-wallet: saldo dikurangi sesuai jumlah. */
-public class BayarEWallet implements Pembayaran {
-    private double saldo;
+/** Intent pembayaran; saldo otoritatif hanya berada pada state milik service. */
+public final class BayarEWallet implements Pembayaran {
+    public BayarEWallet() {}
 
-    public BayarEWallet(double saldo) {
-        bioskop.util.Validator.cekNominal(saldo);
-        this.saldo = saldo;
+    /** Kompatibilitas sementara GUI lama; nominal pengguna tidak menjadi saldo. */
+    @Deprecated
+    public BayarEWallet(double ignored) { Validator.cekNominal(ignored); }
+
+    @Override public String getNama() { return "E-Wallet"; }
+
+    @Override public void bayar(double jumlah) {
+        Validator.cekNominal(jumlah);
+        throw new IllegalStateException("Pembayaran wallet harus melalui PemesananService.");
     }
 
-    @Override
-    public String getNama() {
-        return "E-Wallet";
-    }
-
-    @Override
-    public synchronized void bayar(double jumlah) throws SaldoTidakCukupException {
-        cekSaldo(jumlah);
-        saldo -= jumlah;
-    }
-
-    public synchronized void cekSaldo(double jumlah) throws SaldoTidakCukupException {
-        bioskop.util.Validator.cekNominal(jumlah);
-        if (saldo < jumlah) {
-            throw new SaldoTidakCukupException(jumlah, saldo);
-        }
-    }
-
-    public synchronized double getSaldo() {
-        return saldo;
+    public long saldoSetelahBayar(long saldo, double jumlah) throws SaldoTidakCukupException {
+        Validator.cekNominal(jumlah);
+        if(saldo<0 || saldo>TransactionState.INITIAL_BALANCE)throw new IllegalArgumentException("Saldo wallet tidak valid.");
+        if(saldo<jumlah)throw new SaldoTidakCukupException(jumlah,saldo);
+        return saldo-(long)jumlah;
     }
 }

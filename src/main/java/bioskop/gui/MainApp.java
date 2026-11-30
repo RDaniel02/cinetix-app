@@ -74,7 +74,10 @@ public class MainApp extends Application {
     }
 
     public void tampilJadwal(Film film) {
-        tampil(new JadwalView(this, service, film));
+        // Penayangan menggunakan snapshot; navigasi katalog perlu objek film terdaftar.
+        Film catalog = service.getDaftarFilm().stream().filter(f -> f.getId().equals(film.getId())).findFirst().orElse(null);
+        if (catalog == null) { tampilFilm(); return; }
+        tampil(new JadwalView(this, service, catalog));
     }
 
     public void tampilKursi(Jadwal jadwal) {
@@ -86,12 +89,18 @@ public class MainApp extends Application {
     }
 
     public void tampilStruk(Pemesanan pemesanan, Runnable aksiKembali) {
-        tampil(new StrukView(pemesanan, aksiKembali));
+        tampil(new StrukView(pemesanan, service.getSelesaiPesanan(pemesanan), false, aksiKembali));
     }
 
     @Override public void stop() throws IOException {
         if (root != null && root.getCenter() instanceof PembayaranView view) view.bersihkan();
         if (service != null) service.close();
+    }
+
+    public void tampilCekPesanan() { tampil(new CekPesananView(this,service)); }
+
+    public void tampilStrukLookup(Pemesanan pemesanan) {
+        tampil(new StrukView(pemesanan, service.getSelesaiPesanan(pemesanan), true, this::tampilCekPesanan));
     }
 
     public void tampilRiwayat() {

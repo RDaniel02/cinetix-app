@@ -12,7 +12,7 @@ import java.io.IOException;
 
 /** E-ticket menggunakan snapshot transaksi, termasuk transaksi arsip. */
 public class StrukView extends VBox {
-    public StrukView(Pemesanan p, Runnable kembali) {
+    public StrukView(Pemesanan p, java.util.Optional<java.time.LocalDateTime> selesai, boolean lookup, Runnable kembali) {
         setSpacing(14); setPadding(new Insets(20));
         Label title = new Label("E-ticket"); title.getStyleClass().add("judul-halaman");
         Label confirmed = new Label("TRANSAKSI TERSIMPAN  /  PEMBAYARAN SIMULASI");
@@ -21,9 +21,10 @@ public class StrukView extends VBox {
         Label seats = new Label(String.join(", ", p.getKursi())); seats.getStyleClass().add("ticket-seats"); seats.setWrapText(true);
         VBox details = new VBox(8, confirmed, film, new Separator(),
                 field("TANGGAL & JAM", p.getTanggalLabel()+"  •  "+p.getJam()),
+                field("SELESAI", selesai.map(t -> t.toLocalDate()+"  •  "+t.toLocalTime()).orElse("Tidak tersedia (arsip)")),
                 field("STUDIO", p.getNamaStudio()), new Label("Kursi"), seats,
                 field("PAKET", p.getJenisTiket()),
-                field("PELANGGAN", p.getNamaPelanggan()+"  •  "+p.getNoHp()));
+                field("PELANGGAN", p.getNamaPelanggan()+"  •  "+(lookup ? "****"+p.getNoHp().substring(Math.max(0,p.getNoHp().length()-4)) : p.getNoHp())));
         details.setMinWidth(0); HBox.setHgrow(details, Priority.ALWAYS);
 
         Label code = new Label(p.getKode()); code.getStyleClass().add("booking-code");
