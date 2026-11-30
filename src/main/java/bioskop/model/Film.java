@@ -33,6 +33,12 @@ public class Film {
     public int getDurasi() { return durasi; }
     public String getRating() { return rating; }
 
+    /** Usia minimum penonton menurut rating: SU = 0, 13+ = 13, 17+ = 17. */
+    public int getUsiaMinimum() {
+        String angka = rating.replaceAll("\\D", "");
+        return angka.isEmpty() ? 0 : Integer.parseInt(angka);
+    }
+
     public void setJudul(String judul) {
         if (judul == null || judul.trim().isEmpty()) {
             throw new IllegalArgumentException("Judul film tidak boleh kosong.");

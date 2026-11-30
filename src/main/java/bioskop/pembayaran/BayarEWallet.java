@@ -1,13 +1,14 @@
 package bioskop.pembayaran;
 
 import bioskop.exception.SaldoTidakCukupException;
+import bioskop.model.Dompet;
 
-/** [MATERI: POLYMORPHISM] Pembayaran e-wallet: saldo dikurangi sesuai jumlah. */
+/** [MATERI: POLYMORPHISM] Pembayaran e-wallet: saldo diambil dari dompet milik nomor HP pembeli. */
 public class BayarEWallet implements Pembayaran {
-    private double saldo;
+    private final Dompet dompet;
 
-    public BayarEWallet(double saldo) {
-        this.saldo = saldo;
+    public BayarEWallet(Dompet dompet) {
+        this.dompet = dompet;
     }
 
     @Override
@@ -17,13 +18,20 @@ public class BayarEWallet implements Pembayaran {
 
     @Override
     public void bayar(double jumlah) throws SaldoTidakCukupException {
-        if (saldo < jumlah) {
-            throw new SaldoTidakCukupException(jumlah, saldo);
-        }
-        saldo -= jumlah;
+        dompet.kurangi(jumlah);
+    }
+
+    @Override
+    public void batalkan(double jumlah) {
+        dompet.tambah(jumlah);
+    }
+
+    @Override
+    public long getSisa(double jumlah) {
+        return Math.round(dompet.getSaldo());
     }
 
     public double getSaldo() {
-        return saldo;
+        return dompet.getSaldo();
     }
 }

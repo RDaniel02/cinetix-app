@@ -2,9 +2,11 @@ package bioskop.pembayaran;
 
 import bioskop.exception.SaldoTidakCukupException;
 
-/** [MATERI: POLYMORPHISM] Pembayaran kartu kredit dengan limit tetap (simulasi). */
+/**
+ * [MATERI: POLYMORPHISM] Pembayaran kartu kredit (simulasi). Nomor, masa berlaku, dan CVV sudah
+ * divalidasi oleh Validator sebelum object ini dibuat.
+ */
 public class BayarKartu implements Pembayaran {
-    private static final double LIMIT_KARTU = 5_000_000;
     private final String nomorKartu;
 
     public BayarKartu(String nomorKartu) {
@@ -18,9 +20,7 @@ public class BayarKartu implements Pembayaran {
 
     @Override
     public void bayar(double jumlah) throws SaldoTidakCukupException {
-        if (jumlah > LIMIT_KARTU) {
-            throw new SaldoTidakCukupException(jumlah, LIMIT_KARTU);
-        }
+        // Simulasi: kartu yang valid selalu disetujui bank.
     }
 
     /** Menyembunyikan nomor kartu kecuali 4 digit terakhir (contoh penggunaan String). */

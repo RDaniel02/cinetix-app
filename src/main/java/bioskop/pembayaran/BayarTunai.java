@@ -2,7 +2,7 @@ package bioskop.pembayaran;
 
 import bioskop.exception.SaldoTidakCukupException;
 
-/** [MATERI: POLYMORPHISM] Pembayaran tunai: uang yang diberikan harus cukup. */
+/** [MATERI: POLYMORPHISM] Pembayaran tunai: uang yang diberikan harus cukup, kelebihannya dikembalikan. */
 public class BayarTunai implements Pembayaran {
     private final double uangDiterima;
 
@@ -24,5 +24,15 @@ public class BayarTunai implements Pembayaran {
 
     public double hitungKembalian(double jumlah) {
         return uangDiterima - jumlah;
+    }
+
+    @Override
+    public long getDibayar(double jumlah) {
+        return Math.round(uangDiterima);
+    }
+
+    @Override
+    public long getSisa(double jumlah) {
+        return Math.round(hitungKembalian(jumlah));
     }
 }

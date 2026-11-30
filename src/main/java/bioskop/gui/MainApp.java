@@ -3,6 +3,7 @@ package bioskop.gui;
 import bioskop.model.Film;
 import bioskop.model.Jadwal;
 import bioskop.model.Pemesanan;
+import bioskop.model.Penahanan;
 import bioskop.service.PemesananService;
 import bioskop.util.Konstanta;
 import javafx.application.Application;
@@ -15,12 +16,12 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
-import java.util.List;
+import java.time.LocalDate;
 
 /**
  * [MATERI: JAVA GUI - JAVAFX]
  * Jendela utama. Berfungsi sebagai "pengatur navigasi" antar halaman (view).
- * Alur: Film -> Jadwal -> Kursi -> Pembayaran -> Struk.
+ * Alur: Film -> Jadwal -> Kursi -> Pembayaran -> Struk. Dari halaman Film juga bisa ke Cek Pesanan.
  */
 public class MainApp extends Application {
     private final PemesananService service = new PemesananService();
@@ -56,22 +57,27 @@ public class MainApp extends Application {
     }
 
     public void tampilJadwal(Film film) {
-        tampil(new JadwalView(this, service, film));
+        tampilJadwal(film, null);
+    }
+
+    /** tanggal boleh null: tanggal pertama yang dijual yang dipilih. */
+    public void tampilJadwal(Film film, LocalDate tanggal) {
+        tampil(new JadwalView(this, service, film, tanggal));
     }
 
     public void tampilKursi(Jadwal jadwal) {
         tampil(new KursiView(this, service, jadwal));
     }
 
-    public void tampilPembayaran(Jadwal jadwal, List<String> kursi) {
-        tampil(new PembayaranView(this, service, jadwal, kursi));
+    public void tampilPembayaran(Penahanan tahanan) {
+        tampil(new PembayaranView(this, service, tahanan));
     }
 
     public void tampilStruk(Pemesanan pemesanan, Runnable aksiKembali) {
         tampil(new StrukView(pemesanan, aksiKembali));
     }
 
-    public void tampilRiwayat() {
-        tampil(new RiwayatView(this, service));
+    public void tampilCekPesanan() {
+        tampil(new CekPesananView(this, service));
     }
 }
